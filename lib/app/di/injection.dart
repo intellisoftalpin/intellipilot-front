@@ -42,6 +42,10 @@ import 'package:intellipilot/features/backlog/domain/backlog_repository.dart';
 import 'package:intellipilot/features/board/data/board_repository_impl.dart';
 import 'package:intellipilot/features/board/data/board_snapshot_cache.dart';
 import 'package:intellipilot/features/board/domain/board_repository.dart';
+import 'package:intellipilot/features/calls/data/call_repository_impl.dart';
+import 'package:intellipilot/features/calls/data/livekit_call_media.dart';
+import 'package:intellipilot/features/calls/domain/call_media.dart';
+import 'package:intellipilot/features/calls/domain/call_repository.dart';
 import 'package:intellipilot/features/catalog/data/catalog_repository_impl.dart';
 import 'package:intellipilot/features/catalog/domain/catalog_repository.dart';
 import 'package:intellipilot/features/compatibility/domain/compatibility_cubit.dart';
@@ -264,6 +268,11 @@ Future<void> configureDependencies({
       tokenProvider: () => getIt<SessionBloc>().currentAccessToken,
     ),
   );
+  getIt.registerLazySingleton<CallRepository>(
+    () => CallRepositoryImpl(getIt<ApiClient>()),
+  );
+  // One media connection per call screen.
+  getIt.registerFactory<CallMedia>(LiveKitCallMedia.new);
   getIt.registerLazySingleton<WikiRepository>(
     () => WikiRepositoryImpl(getIt<ApiClient>()),
   );
@@ -398,6 +407,7 @@ Future<void> configureForTests({
   ActivityRepository? activityRepository,
   MilestonesRepository? milestonesRepository,
   MeetingsRepository? meetingsRepository,
+  CallRepository? callRepository,
   BoardRepository? boardRepository,
   WikiRepository? wikiRepository,
   DocsRepository? docsRepository,
@@ -477,6 +487,9 @@ Future<void> configureForTests({
     )
     ..registerSingleton<MeetingsRepository>(
       meetingsRepository ?? _NoopMeetingsRepository(),
+    )
+    ..registerSingleton<CallRepository>(
+      callRepository ?? _NoopCallRepository(),
     )
     ..registerLazySingleton<ProjectAccessCache>(
       () => ProjectAccessCache(
@@ -632,6 +645,12 @@ class _NoopMeetingsRepository implements MeetingsRepository {
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError(
     '_NoopMeetingsRepository.${invocation.memberName}',
   );
+}
+
+class _NoopCallRepository implements CallRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('_NoopCallRepository.${invocation.memberName}');
 }
 
 class _NoopBoardRepository implements BoardRepository {

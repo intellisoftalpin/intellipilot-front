@@ -6,6 +6,7 @@ import 'package:intellipilot/app/di/injection.dart';
 import 'package:intellipilot/app/router/app_router.dart';
 import 'package:intellipilot/features/admin/domain/admin_repository.dart';
 import 'package:intellipilot/features/admin/presentation/admin_branding_page.dart';
+import 'package:intellipilot/features/admin/presentation/admin_calls_page.dart';
 import 'package:intellipilot/features/admin/presentation/admin_geoip_page.dart';
 import 'package:intellipilot/features/admin/presentation/admin_ldap_page.dart';
 import 'package:intellipilot/features/admin/presentation/admin_notifications_page.dart';
@@ -123,6 +124,18 @@ class _SettingsView extends StatelessWidget {
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => const AdminGeoipPage(),
+                  ),
+                ),
+              ),
+              ListTile(
+                key: const Key('admin-settings-calls'),
+                leading: const Icon(Icons.videocam_outlined),
+                title: Text(l10n.adminCallsTitle),
+                subtitle: Text(l10n.adminSettingsCallsDesc),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const AdminCallsPage(),
                   ),
                 ),
               ),

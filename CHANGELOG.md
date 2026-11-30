@@ -4,6 +4,31 @@ All notable changes to the IntelliPilot frontend are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to Semantic Versioning.
 
+## [0.8.1] - 2026-11-30
+
+### Added
+- **Live calls in meetings** (LiveKit, backend 0.8.1 with V032 required).
+  The meeting page shows a call bar (live state, who is in it, Join) when
+  calls are enabled.
+  - Pre-join screen with camera preview, microphone and camera toggles and
+    device choice.
+  - Video grid that fits 16:9 tiles to the space, speaking highlight,
+    muted and raised-hand badges; screen sharing on a large stage with the
+    others beside it, and a full-screen mode.
+  - Controls: microphone, camera, screen share, raise hand, participants,
+    chat, device settings, leave, and "End for everyone" for hosts.
+  - Participants panel: host and co-hosts mute one or everyone, ask to
+    unmute, lower hands and remove people; role changes apply live.
+  - Chat panel, saved to the meeting when the call ends.
+  - Host and co-hosts see the meeting's guest code and can regenerate it;
+    the meeting form has a "guests wait in the lobby" switch.
+- **Admin › Calls** (superadmin): LiveKit server URL, API key and secret,
+  enable switch and a connection test.
+
+### Changed
+- `super_clipboard` is pinned to 0.10.0-dev.2: 0.9.x cannot resolve
+  together with `livekit_client` 2.14 (`device_info_plus`).
+
 ## [0.8.0] - 2026-11-30
 
 ### Added

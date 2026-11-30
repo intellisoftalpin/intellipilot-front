@@ -64,6 +64,10 @@ String meetingFailureMessage(AppLocalizations t, AppFailure failure) {
       return t.meetingErrHostRequired;
     case 'invalid_link':
       return t.meetingErrInvalidLink;
+    case 'invalid_guest_mode':
+      return t.meetingErrGuestMode;
+    case 'calls_disabled':
+      return t.callErrDisabled;
   }
   if (failure.problem?.status == 413) return t.meetingErrTooLarge;
   return failure.serverMessage ?? t.errUnknown;

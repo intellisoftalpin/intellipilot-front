@@ -25,6 +25,7 @@ import 'package:intellipilot/features/board/presentation/board_page.dart';
 import 'package:intellipilot/features/board/presentation/board_resolver.dart';
 import 'package:intellipilot/features/board/presentation/boards_gallery_page.dart';
 import 'package:intellipilot/features/board/presentation/my_issues_page.dart';
+import 'package:intellipilot/features/calls/presentation/call_page.dart';
 import 'package:intellipilot/features/connect/presentation/connect_page.dart';
 import 'package:intellipilot/features/docs/presentation/docs_page.dart';
 import 'package:intellipilot/features/docs/presentation/wiki_overview_page.dart';
@@ -186,6 +187,14 @@ abstract class Routes {
   /// a meeting without a project.
   static String globalMeetingFor(String meetingId) => '/meetings/$meetingId';
 
+  /// A meeting's call, full screen. [contextProjectId] is the project whose
+  /// meeting page leads back from it (none: the meeting's global page).
+  static String meetingCallFor(String meetingId, {String? contextProjectId}) {
+    final base = '/meetings/$meetingId/call';
+    if (contextProjectId == null) return base;
+    return '$base?project=${Uri.encodeQueryComponent(contextProjectId)}';
+  }
+
   /// One external documentation source, optionally at a specific document.
   static String docSourceFor(
     String projectId,
@@ -256,6 +265,16 @@ GoRouter buildRouter({required SessionBloc session}) {
     refreshListenable: GoRouterRefreshStream(session.routingChanges),
     redirect: (context, state) => _guard(session.state, state),
     routes: [
+      // A call fills the screen: no shell around it.
+      GoRoute(
+        path: '/meetings/:meetingId/call',
+        name: 'meeting_call',
+        builder: (context, state) => CallPage(
+          key: ValueKey(state.pathParameters['meetingId']),
+          meetingId: state.pathParameters['meetingId']!,
+          contextProjectId: state.uri.queryParameters['project'],
+        ),
+      ),
       // Authenticated routes share the app shell (top bar + project rail).
       // Public + auth routes (login, register, password reset, MFA, accept
       // invitation) sit outside this ShellRoute so they keep the

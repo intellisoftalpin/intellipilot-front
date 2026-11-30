@@ -10,6 +10,7 @@ import 'package:intellipilot/core/io/file_picker.dart';
 import 'package:intellipilot/core/network/sse/project_events_service.dart';
 import 'package:intellipilot/core/result/result.dart';
 import 'package:intellipilot/features/activity/data/dtos/activity_dtos.dart';
+import 'package:intellipilot/features/calls/domain/call_repository.dart';
 import 'package:intellipilot/features/meetings/data/dtos/meeting_dtos.dart';
 import 'package:intellipilot/features/meetings/domain/meetings_repository.dart';
 
@@ -47,11 +48,14 @@ class MeetingDetailCubit extends Cubit<MeetingDetailState> {
     required MeetingsRepository repo,
     required this.meetingId,
     ProjectEventsService? events,
+    CallRepository? calls,
   }) : _repo = repo,
        _events = events,
+       _calls = calls,
        super(const MeetingDetailLoading());
 
   final MeetingsRepository _repo;
+  final CallRepository? _calls;
   final String meetingId;
   final ProjectEventsService? _events;
 
@@ -163,6 +167,30 @@ class MeetingDetailCubit extends Cubit<MeetingDetailState> {
     final failure = res.failureOrNull;
     if (failure == null && !isClosed) emit(const MeetingDetailDeleted());
     return failure;
+  }
+
+  /// Replaces the guest code (moderators); guests with the old one can no
+  /// longer join.
+  Future<AppFailure?> regenerateGuestCode() async {
+    final calls = _calls;
+    if (calls == null) return const UnknownFailure();
+    final res = await calls.regenerateGuestCode(meetingId);
+    if (isClosed) return null;
+    return res.when(
+      ok: (code) {
+        final current = meeting;
+        if (current != null && state is MeetingDetailLoaded) {
+          emit(
+            MeetingDetailLoaded(
+              current.withGuestCode(code),
+              saving: (state as MeetingDetailLoaded).saving,
+            ),
+          );
+        }
+        return null;
+      },
+      err: (f) => f,
+    );
   }
 
   Future<SignedDownload?> sign(String attachmentId) async =>

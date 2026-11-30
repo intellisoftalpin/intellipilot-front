@@ -1,7 +1,7 @@
 name: intellipilot
 description: "IntelliPilot frontend client (Jira-grade project management)."
 publish_to: 'none'
-version: 0.8.0+98
+version: 0.8.1+99
 
 environment:
   sdk: ^3.12.0
@@ -37,12 +37,16 @@ dependencies:
   hive_ce_flutter: ^2.0.0
   intl: any
   json_annotation: ^4.9.0
+  livekit_client: ^2.14.0
   logger: ^2.4.0
   # Material widgets. Flutter 3.47+ ships Material as this separate package;
   # `package:flutter/material.dart` is deprecated.
   material_ui: ^1.11.1
   path_provider: ^2.1.4
-  super_clipboard: ^0.9.0
+  # Pinned to the prerelease: 0.9.x (through super_native_extensions)
+  # requires device_info_plus <12, livekit_client 2.14 (meeting calls)
+  # >=12.3. Move to 0.10.0 stable once it is out.
+  super_clipboard: 0.10.0-dev.2
   # Opens the identity provider's verification page for the single-sign-on
   # device flow. A convenience only: the dialog always shows the URL as
   # selectable, copyable text, so a platform where launching fails is still

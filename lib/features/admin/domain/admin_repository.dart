@@ -4,6 +4,7 @@ import 'package:intellipilot/core/error/app_failure.dart';
 import 'package:intellipilot/core/result/result.dart';
 import 'package:intellipilot/features/admin/data/dtos/admin_dtos.dart';
 import 'package:intellipilot/features/admin/data/dtos/app_token_dtos.dart';
+import 'package:intellipilot/features/admin/data/dtos/call_settings_dtos.dart';
 import 'package:intellipilot/features/admin/data/dtos/security_dtos.dart';
 import 'package:intellipilot/features/admin/data/dtos/sso_admin_dtos.dart';
 import 'package:intellipilot/features/profile/data/dtos/profile_dtos.dart';
@@ -155,6 +156,21 @@ abstract interface class AdminRepository {
     required String username,
     required String password,
   });
+
+  // ---- Calls (LiveKit) ----
+  Future<Result<CallSettings, AppFailure>> getCallSettings();
+
+  /// A blank secret in [req] keeps the stored one. Invalid input fails with
+  /// a [ValidationFailure].
+  Future<Result<CallSettings, AppFailure>> updateCallSettings(
+    UpdateCallSettingsRequest req,
+  );
+
+  /// Checks that the media server answers with the given (possibly unsaved)
+  /// settings.
+  Future<Result<CallSettingsTestResult, AppFailure>> testCallSettings(
+    UpdateCallSettingsRequest req,
+  );
 
   Future<Result<NotificationSettings, AppFailure>> getNotificationSettings();
 

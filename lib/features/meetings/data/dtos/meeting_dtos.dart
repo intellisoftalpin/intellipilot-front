@@ -43,6 +43,25 @@ enum MeetingScope {
   final String wire;
 }
 
+/// How external guests (joining with the meeting's code) get into a call.
+enum GuestMode {
+  /// A host or co-host admits each guest.
+  lobby('lobby'),
+
+  /// Guests join straight away.
+  direct('direct');
+
+  const GuestMode(this.wire);
+  final String wire;
+
+  /// Unknown or missing values read as [lobby], the safer choice.
+  static GuestMode fromWire(String? wire) =>
+      wire == direct.wire ? direct : lobby;
+}
+
+DateTime? _instant(Object? raw) =>
+    raw is String && raw.isNotEmpty ? DateTime.tryParse(raw) : null;
+
 /// The `project_id` filter value selecting meetings without a project.
 const kNoProjectFilter = 'none';
 
@@ -123,6 +142,8 @@ class MeetingListItem {
     this.recordingCount = 0,
     this.fileCount = 0,
     this.participantIds = const [],
+    this.startsAt,
+    this.liveSince,
   });
 
   factory MeetingListItem.fromJson(Map<String, dynamic> json) =>
@@ -141,6 +162,8 @@ class MeetingListItem {
         recordingCount: (json['recording_count'] as num?)?.toInt() ?? 0,
         fileCount: (json['file_count'] as num?)?.toInt() ?? 0,
         participantIds: _ids(json['participant_ids']),
+        startsAt: _instant(json['starts_at']),
+        liveSince: _instant(json['live_since']),
       );
 
   final String id;
@@ -163,6 +186,14 @@ class MeetingListItem {
   final int recordingCount;
   final int fileCount;
   final List<String> participantIds;
+
+  /// The scheduled start as an instant; null without a start time.
+  final DateTime? startsAt;
+
+  /// When the meeting's call started; null when nobody is in it.
+  final DateTime? liveSince;
+
+  bool get isLive => liveSince != null;
 }
 
 /// Meetings on one calendar day, as counted by the server.
@@ -223,6 +254,14 @@ class Meeting {
     this.epicIds = const [],
     this.customerIds = const [],
     this.artifacts = const [],
+    this.guestMode = GuestMode.lobby,
+    this.autoRecord = false,
+    this.startsAt,
+    this.liveSince,
+    this.callsEnabled = false,
+    this.canJoin = false,
+    this.canModerate = false,
+    this.guestCode,
   });
 
   factory Meeting.fromJson(Map<String, dynamic> json) => Meeting(
@@ -252,6 +291,14 @@ class Meeting {
     artifacts: (json['artifacts'] as List<dynamic>? ?? const [])
         .map((e) => Attachment.fromJson(e as Map<String, dynamic>))
         .toList(),
+    guestMode: GuestMode.fromWire(json['guest_mode'] as String?),
+    autoRecord: json['auto_record'] as bool? ?? false,
+    startsAt: _instant(json['starts_at']),
+    liveSince: _instant(json['live_since']),
+    callsEnabled: json['calls_enabled'] as bool? ?? false,
+    canJoin: json['can_join'] as bool? ?? false,
+    canModerate: json['can_moderate'] as bool? ?? false,
+    guestCode: json['guest_code'] as String?,
   );
 
   final String id;
@@ -291,6 +338,69 @@ class Meeting {
   final DateTime modifiedAt;
   final List<Attachment> artifacts;
 
+  /// How guests with the meeting's code get into the call.
+  final GuestMode guestMode;
+
+  /// Whether the call is recorded as soon as it starts.
+  final bool autoRecord;
+
+  /// The scheduled start as an instant; null without a start time.
+  final DateTime? startsAt;
+
+  /// When the call started; null when nobody is in it.
+  final DateTime? liveSince;
+
+  /// The instance has calls configured.
+  final bool callsEnabled;
+
+  /// The signed-in user may join this meeting's call.
+  final bool canJoin;
+
+  /// The signed-in user has host rights in the call (host, co-host or
+  /// superadmin).
+  final bool canModerate;
+
+  /// The code guests join with — only sent to moderators.
+  final String? guestCode;
+
+  bool get isLive => liveSince != null;
+
+  /// A copy with a new guest code (after regenerating it).
+  Meeting withGuestCode(String code) => Meeting(
+    id: id,
+    title: title,
+    date: date,
+    timezone: timezone,
+    version: version,
+    createdAt: createdAt,
+    modifiedAt: modifiedAt,
+    startTime: startTime,
+    endTime: endTime,
+    location: location,
+    description: description,
+    summary: summary,
+    transcript: transcript,
+    createdBy: createdBy,
+    projectId: projectId,
+    hostId: hostId,
+    cohostIds: cohostIds,
+    canModify: canModify,
+    canDelete: canDelete,
+    participantIds: participantIds,
+    issueIds: issueIds,
+    epicIds: epicIds,
+    customerIds: customerIds,
+    artifacts: artifacts,
+    guestMode: guestMode,
+    autoRecord: autoRecord,
+    startsAt: startsAt,
+    liveSince: liveSince,
+    callsEnabled: callsEnabled,
+    canJoin: canJoin,
+    canModerate: canModerate,
+    guestCode: code,
+  );
+
   /// The strong revision token the server expects in `If-Match`. Rebuilt from
   /// the body rather than read off the header — see `canonicalEtag`.
   String get etag => '"$id:$version"';
@@ -322,6 +432,8 @@ class CreateMeetingRequest {
     this.projectId,
     this.participantIds = const [],
     this.cohostIds = const [],
+    this.guestMode,
+    this.autoRecord,
   });
 
   final String title;
@@ -331,6 +443,10 @@ class CreateMeetingRequest {
   final String? timezone;
   final String location;
   final String description;
+
+  /// Left to the server's default when null.
+  final GuestMode? guestMode;
+  final bool? autoRecord;
 
   /// Null creates a meeting without a project.
   final String? projectId;
@@ -350,6 +466,8 @@ class CreateMeetingRequest {
     'project_id': projectId,
     if (participantIds.isNotEmpty) 'participant_ids': participantIds,
     if (cohostIds.isNotEmpty) 'cohost_ids': cohostIds,
+    'guest_mode': ?guestMode?.wire,
+    'auto_record': ?autoRecord,
   };
 }
 
@@ -371,6 +489,8 @@ class UpdateMeetingRequest {
     this.projectId,
     this.participantIds,
     this.cohostIds,
+    this.guestMode,
+    this.autoRecord,
   });
 
   final String? title;
@@ -394,6 +514,8 @@ class UpdateMeetingRequest {
   /// When set, replaces the invitee / co-host sets.
   final List<String>? participantIds;
   final List<String>? cohostIds;
+  final GuestMode? guestMode;
+  final bool? autoRecord;
 
   Map<String, dynamic> toJson() => {
     'title': ?title,
@@ -410,5 +532,7 @@ class UpdateMeetingRequest {
     if (setProject) 'project_id': projectId,
     'participant_ids': ?participantIds,
     'cohost_ids': ?cohostIds,
+    'guest_mode': ?guestMode?.wire,
+    'auto_record': ?autoRecord,
   };
 }

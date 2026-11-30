@@ -5329,5 +5329,577 @@
   "meetingLinksNeedProject": "Issues, epics and customers can be linked once the meeting belongs to a project.",
   "@meetingLinksNeedProject": {
     "description": "Links tab note for a meeting without a project."
+  },
+  "meetingCallSettings": "Call",
+  "@meetingCallSettings": {
+    "description": "Heading of the call options in the meeting editor."
+  },
+  "meetingGuestLobby": "Guests wait in the lobby",
+  "@meetingGuestLobby": {
+    "description": "Switch in the meeting editor: guests wait in a lobby."
+  },
+  "meetingGuestLobbyOn": "A host or co-host admits each guest who joins with the meeting code.",
+  "@meetingGuestLobbyOn": {
+    "description": "Explains the lobby switch when it is on."
+  },
+  "meetingGuestLobbyOff": "Guests with the meeting code join straight away.",
+  "@meetingGuestLobbyOff": {
+    "description": "Explains the lobby switch when it is off."
+  },
+  "meetingAutoRecord": "Record automatically",
+  "@meetingAutoRecord": {
+    "description": "Switch in the meeting editor: record the call automatically."
+  },
+  "meetingAutoRecordHelp": "Recording starts as soon as the call does.",
+  "@meetingAutoRecordHelp": {
+    "description": "Explains the auto-record switch."
+  },
+  "meetingErrGuestMode": "This guest setting is not supported.",
+  "@meetingErrGuestMode": {
+    "description": "Server rejected the guest mode value."
+  },
+  "callLive": "Live",
+  "@callLive": {
+    "description": "Badge on a meeting whose call is running."
+  },
+  "callJoin": "Join call",
+  "@callJoin": {
+    "description": "Button on a meeting page that opens its call."
+  },
+  "callWebOnly": "Calls are available in the web app for now.",
+  "@callWebOnly": {
+    "description": "Shown instead of joining on platforms without call support yet."
+  },
+  "callGuestCode": "Guest code: {code}",
+  "@callGuestCode": {
+    "description": "The meeting's guest code.",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "callGuestLinkCopy": "Copy guest link",
+  "@callGuestLinkCopy": {
+    "description": "Tooltip: copy the guest join link."
+  },
+  "callGuestLinkCopied": "Guest link copied",
+  "@callGuestLinkCopied": {
+    "description": "Snackbar after copying the guest link."
+  },
+  "callGuestCodeRegenerate": "New guest code",
+  "@callGuestCodeRegenerate": {
+    "description": "Button / tooltip: make a new guest code."
+  },
+  "callGuestCodeRegenerateTitle": "Replace the guest code?",
+  "@callGuestCodeRegenerateTitle": {
+    "description": "Title of the confirm dialog for a new guest code."
+  },
+  "callGuestCodeRegenerateConfirm": "The current code and link stop working. Guests need the new link.",
+  "@callGuestCodeRegenerateConfirm": {
+    "description": "Body of the confirm dialog for a new guest code."
+  },
+  "callTitle": "Call",
+  "@callTitle": {
+    "description": "Fallback title of the call screen."
+  },
+  "callPrejoinTitle": "Ready to join?",
+  "@callPrejoinTitle": {
+    "description": "Heading of the screen before joining a call."
+  },
+  "callPrejoinPermissionHint": "Your browser asks for access to the microphone and camera when you switch them on.",
+  "@callPrejoinPermissionHint": {
+    "description": "Hint under the device pickers before joining."
+  },
+  "callJoinNow": "Join now",
+  "@callJoinNow": {
+    "description": "Button that joins the call."
+  },
+  "callJoining": "Joining the call…",
+  "@callJoining": {
+    "description": "Shown while connecting to the call."
+  },
+  "callBackToMeeting": "Back to the meeting",
+  "@callBackToMeeting": {
+    "description": "Button that returns from the call screen to the meeting."
+  },
+  "callLeft": "You left the call.",
+  "@callLeft": {
+    "description": "Shown after leaving a call."
+  },
+  "callEndedRemoved": "A host removed you from the call.",
+  "@callEndedRemoved": {
+    "description": "Shown when a host removed the user from the call."
+  },
+  "callEndedByHost": "The call was ended for everyone.",
+  "@callEndedByHost": {
+    "description": "Shown when a host ended the call for everyone."
+  },
+  "callEndedElsewhere": "You joined this call from another window or device.",
+  "@callEndedElsewhere": {
+    "description": "Shown when the same account joined the call elsewhere."
+  },
+  "callEndedConnectionLost": "The connection to the call was lost.",
+  "@callEndedConnectionLost": {
+    "description": "Shown when the connection to the call was lost for good."
+  },
+  "callReconnecting": "Connection lost — reconnecting…",
+  "@callReconnecting": {
+    "description": "Banner while the call reconnects."
+  },
+  "callAudioBlocked": "Your browser paused the call audio.",
+  "@callAudioBlocked": {
+    "description": "Banner when the browser blocked call audio."
+  },
+  "callAudioEnable": "Turn on sound",
+  "@callAudioEnable": {
+    "description": "Button that starts blocked call audio."
+  },
+  "callAskUnmutePrompt": "A host asks you to unmute.",
+  "@callAskUnmutePrompt": {
+    "description": "Banner when a host asks the user to unmute."
+  },
+  "callUnmute": "Unmute",
+  "@callUnmute": {
+    "description": "Button that turns the microphone on after a host asked."
+  },
+  "callDismiss": "Dismiss",
+  "@callDismiss": {
+    "description": "Button that dismisses a host's request."
+  },
+  "callMutedByHost": "A host muted your microphone.",
+  "@callMutedByHost": {
+    "description": "Snackbar when a host muted the user's microphone."
+  },
+  "callMutedCameraByHost": "A host turned off your camera.",
+  "@callMutedCameraByHost": {
+    "description": "Snackbar when a host turned off the user's camera."
+  },
+  "callMicOn": "Microphone on",
+  "@callMicOn": {
+    "description": "State label: microphone on."
+  },
+  "callMicOff": "Microphone off",
+  "@callMicOff": {
+    "description": "State label: microphone off."
+  },
+  "callCameraOn": "Camera on",
+  "@callCameraOn": {
+    "description": "State label: camera on."
+  },
+  "callCameraOff": "Camera off",
+  "@callCameraOff": {
+    "description": "State label: camera off."
+  },
+  "callMicTurnOn": "Turn microphone on",
+  "@callMicTurnOn": {
+    "description": "Tooltip: turn the microphone on."
+  },
+  "callMicTurnOff": "Turn microphone off",
+  "@callMicTurnOff": {
+    "description": "Tooltip: turn the microphone off."
+  },
+  "callCameraTurnOn": "Turn camera on",
+  "@callCameraTurnOn": {
+    "description": "Tooltip: turn the camera on."
+  },
+  "callCameraTurnOff": "Turn camera off",
+  "@callCameraTurnOff": {
+    "description": "Tooltip: turn the camera off."
+  },
+  "callShareStart": "Share screen",
+  "@callShareStart": {
+    "description": "Tooltip: start sharing the screen."
+  },
+  "callShareStop": "Stop sharing",
+  "@callShareStop": {
+    "description": "Tooltip: stop sharing the screen."
+  },
+  "callHandRaise": "Raise hand",
+  "@callHandRaise": {
+    "description": "Tooltip: raise the hand."
+  },
+  "callHandLower": "Lower hand",
+  "@callHandLower": {
+    "description": "Tooltip: lower the own hand."
+  },
+  "callHandRaised": "Hand raised",
+  "@callHandRaised": {
+    "description": "Accessibility label of a raised hand."
+  },
+  "callSharingScreen": "Sharing the screen",
+  "@callSharingScreen": {
+    "description": "Accessibility label: this person shares their screen."
+  },
+  "callDeviceSettings": "Devices",
+  "@callDeviceSettings": {
+    "description": "Button / dialog title: choose microphone, camera, speaker."
+  },
+  "callDeviceMicrophone": "Microphone",
+  "@callDeviceMicrophone": {
+    "description": "Label of the microphone picker (also used in error messages)."
+  },
+  "callDeviceCamera": "Camera",
+  "@callDeviceCamera": {
+    "description": "Label of the camera picker (also used in error messages)."
+  },
+  "callDeviceSpeaker": "Speaker",
+  "@callDeviceSpeaker": {
+    "description": "Label of the speaker picker."
+  },
+  "callDeviceScreen": "Screen sharing",
+  "@callDeviceScreen": {
+    "description": "The screen, as named in error messages."
+  },
+  "callDeviceMicrophoneN": "Microphone {n}",
+  "@callDeviceMicrophoneN": {
+    "description": "A microphone whose name the browser hides.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "callDeviceCameraN": "Camera {n}",
+  "@callDeviceCameraN": {
+    "description": "A camera whose name the browser hides.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "callDeviceSpeakerN": "Speaker {n}",
+  "@callDeviceSpeakerN": {
+    "description": "A speaker whose name the browser hides.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "callDeviceNone": "None found",
+  "@callDeviceNone": {
+    "description": "Under a device picker with nothing to pick."
+  },
+  "callErrPermission": "{device}: access denied. Allow it in your browser's site settings and try again.",
+  "@callErrPermission": {
+    "description": "The browser or system denied access to a device.",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "callErrDeviceNotFound": "{device}: no device found.",
+  "@callErrDeviceNotFound": {
+    "description": "The selected device is missing.",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "callErrDeviceInUse": "{device}: the device is in use by another application.",
+  "@callErrDeviceInUse": {
+    "description": "The device is used by another application.",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "callErrUnsupported": "{device}: not supported on this device.",
+  "@callErrUnsupported": {
+    "description": "The platform cannot do this.",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "callErrDeviceFailed": "{device}: could not be started.",
+  "@callErrDeviceFailed": {
+    "description": "Any other device error.",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "callErrDisabled": "Calls are not set up on this server yet. A superadmin can enable them.",
+  "@callErrDisabled": {
+    "description": "Calls are not configured on this server."
+  },
+  "callErrServerUnavailable": "The call server is not reachable right now. Try again in a moment.",
+  "@callErrServerUnavailable": {
+    "description": "The media server does not answer."
+  },
+  "callErrForbidden": "You are not invited to this meeting.",
+  "@callErrForbidden": {
+    "description": "The user is not invited to the meeting."
+  },
+  "callErrNotFound": "This meeting does not exist or you cannot see it.",
+  "@callErrNotFound": {
+    "description": "The meeting does not exist or is not visible."
+  },
+  "callErrNotInCall": "This person is no longer in the call.",
+  "@callErrNotInCall": {
+    "description": "A moderation target already left."
+  },
+  "callErrConnect": "Could not connect to the call. Check your connection and try again.",
+  "@callErrConnect": {
+    "description": "Connecting to the media server failed."
+  },
+  "callLeave": "Leave",
+  "@callLeave": {
+    "description": "Button that leaves the call."
+  },
+  "callEndForAll": "End for everyone",
+  "@callEndForAll": {
+    "description": "Moderator button that ends the call for everyone."
+  },
+  "callEndForAllTitle": "End the call for everyone?",
+  "@callEndForAllTitle": {
+    "description": "Title of the end-for-everyone confirmation."
+  },
+  "callEndForAllConfirm": "Everyone is disconnected, including guests.",
+  "@callEndForAllConfirm": {
+    "description": "Body of the end-for-everyone confirmation."
+  },
+  "callParticipantsTitle": "Participants",
+  "@callParticipantsTitle": {
+    "description": "Tooltip of the participants panel button."
+  },
+  "callParticipantsCount": "Participants ({count})",
+  "@callParticipantsCount": {
+    "description": "Heading of the participants panel.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "callRaisedHands": "{count, plural, =1{1 raised hand} other{{count} raised hands}}",
+  "@callRaisedHands": {
+    "description": "Section heading in the participants panel.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "callMuteAll": "Mute everyone",
+  "@callMuteAll": {
+    "description": "Moderator button: mute everyone."
+  },
+  "callModerateTooltip": "Host actions",
+  "@callModerateTooltip": {
+    "description": "Tooltip of a participant's moderation menu."
+  },
+  "callMuteMic": "Mute microphone",
+  "@callMuteMic": {
+    "description": "Moderator action: mute this person's microphone."
+  },
+  "callStopCamera": "Turn off camera",
+  "@callStopCamera": {
+    "description": "Moderator action: turn off this person's camera."
+  },
+  "callAskUnmute": "Ask to unmute",
+  "@callAskUnmute": {
+    "description": "Moderator action: ask this person to unmute."
+  },
+  "callLowerHand": "Lower hand",
+  "@callLowerHand": {
+    "description": "Moderator action: lower this person's hand."
+  },
+  "callRemove": "Remove from call",
+  "@callRemove": {
+    "description": "Moderator action: remove this person from the call."
+  },
+  "callRemoveTitle": "Remove from the call?",
+  "@callRemoveTitle": {
+    "description": "Title of the remove-participant confirmation."
+  },
+  "callRemoveConfirm": "{name} will be disconnected from the call.",
+  "@callRemoveConfirm": {
+    "description": "Body of the remove-participant confirmation.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callRoleAdmin": "Administrator",
+  "@callRoleAdmin": {
+    "description": "Role label: a superadmin in the call."
+  },
+  "callRoleGuest": "Guest",
+  "@callRoleGuest": {
+    "description": "Role label: a guest in the call."
+  },
+  "callYouSuffix": "{name} (you)",
+  "@callYouSuffix": {
+    "description": "A name marked as the signed-in user's own.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callChatTitle": "Chat",
+  "@callChatTitle": {
+    "description": "Title of the chat panel and its button."
+  },
+  "callChatEmpty": "No messages yet. Messages are saved to the meeting.",
+  "@callChatEmpty": {
+    "description": "Chat panel without messages."
+  },
+  "callChatHint": "Message everyone",
+  "@callChatHint": {
+    "description": "Placeholder of the chat input."
+  },
+  "callPresenting": "{name} is presenting",
+  "@callPresenting": {
+    "description": "Label on the shared screen.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callYouArePresenting": "You are presenting",
+  "@callYouArePresenting": {
+    "description": "Label on the user's own shared screen."
+  },
+  "callFullScreen": "Full screen",
+  "@callFullScreen": {
+    "description": "Tooltip: show the shared screen full screen."
+  },
+  "callExitFullScreen": "Exit full screen",
+  "@callExitFullScreen": {
+    "description": "Tooltip: leave full screen."
+  },
+  "callPagePrevious": "Previous page",
+  "@callPagePrevious": {
+    "description": "Tooltip: previous page of the participant grid."
+  },
+  "callPageNext": "Next page",
+  "@callPageNext": {
+    "description": "Tooltip: next page of the participant grid."
+  },
+  "callPageOf": "{page} / {pages}",
+  "@callPageOf": {
+    "description": "Page indicator of the participant grid.",
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "adminSettingsCallsDesc": "Audio and video calls in meetings (LiveKit server)",
+  "@adminSettingsCallsDesc": {
+    "description": "Subtitle of the Calls entry in admin settings."
+  },
+  "adminCallsTitle": "Calls",
+  "@adminCallsTitle": {
+    "description": "Title of the admin Calls page."
+  },
+  "adminCallsIntro": "Meetings call through a self-hosted LiveKit media server. Without it, meetings work as before, just without calls.",
+  "@adminCallsIntro": {
+    "description": "Intro text of the admin Calls page."
+  },
+  "adminCallsLoadFailed": "Failed to load: {label}",
+  "@adminCallsLoadFailed": {
+    "description": "Admin Calls page could not load.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "adminCallsEnable": "Enable calls",
+  "@adminCallsEnable": {
+    "description": "Switch: calls on or off."
+  },
+  "adminCallsStatusUsable": "Calls are available in meetings.",
+  "@adminCallsStatusUsable": {
+    "description": "Status under the switch: calls work."
+  },
+  "adminCallsStatusNotUsable": "Calls are off or the settings are incomplete.",
+  "@adminCallsStatusNotUsable": {
+    "description": "Status under the switch: calls do not work yet."
+  },
+  "adminCallsServerUrl": "Server URL",
+  "@adminCallsServerUrl": {
+    "description": "Field: the URL browsers connect to."
+  },
+  "adminCallsServerUrlHelp": "What browsers connect to, usually wss:// on your public host name.",
+  "@adminCallsServerUrlHelp": {
+    "description": "Help under the server URL field."
+  },
+  "adminCallsApiUrl": "API URL",
+  "@adminCallsApiUrl": {
+    "description": "Field: the URL the Pilot server uses for the LiveKit API."
+  },
+  "adminCallsApiUrlHelp": "How this server reaches LiveKit's API, e.g. http://livekit:7880 in Docker. Leave empty to use the server URL.",
+  "@adminCallsApiUrlHelp": {
+    "description": "Help under the API URL field."
+  },
+  "adminCallsApiKey": "API key",
+  "@adminCallsApiKey": {
+    "description": "Field: LiveKit API key."
+  },
+  "adminCallsApiSecret": "API secret",
+  "@adminCallsApiSecret": {
+    "description": "Field: LiveKit API secret (write-only)."
+  },
+  "adminCallsApiSecretStored": "Stored — leave empty to keep it",
+  "@adminCallsApiSecretStored": {
+    "description": "Hint: a secret is stored; empty keeps it."
+  },
+  "adminCallsApiSecretNotSet": "Not set",
+  "@adminCallsApiSecretNotSet": {
+    "description": "Hint: no secret stored yet."
+  },
+  "adminCallsTest": "Test connection",
+  "@adminCallsTest": {
+    "description": "Button: test the connection to LiveKit."
+  },
+  "adminCallsTestOk": "Connection works",
+  "@adminCallsTestOk": {
+    "description": "Title: LiveKit answered."
+  },
+  "adminCallsTestOkBody": "The media server accepted the API key and secret.",
+  "@adminCallsTestOkBody": {
+    "description": "Body: LiveKit answered."
+  },
+  "adminCallsTestFailed": "Connection failed",
+  "@adminCallsTestFailed": {
+    "description": "Title: LiveKit test failed."
+  },
+  "adminCallsRequestFailed": "The test could not be run.",
+  "@adminCallsRequestFailed": {
+    "description": "The test request itself failed."
+  },
+  "adminCallsSaved": "Call settings saved",
+  "@adminCallsSaved": {
+    "description": "Snackbar: call settings saved."
+  },
+  "adminCallsSaveFailed": "Could not save the call settings",
+  "@adminCallsSaveFailed": {
+    "description": "Snackbar: saving failed."
+  },
+  "adminCallsInvalid": "Check the settings: {detail}",
+  "@adminCallsInvalid": {
+    "description": "Snackbar: the server rejected the input.",
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
   }
 }

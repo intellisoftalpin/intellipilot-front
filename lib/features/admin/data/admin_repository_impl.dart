@@ -7,6 +7,7 @@ import 'package:intellipilot/core/network/api_client.dart';
 import 'package:intellipilot/core/result/result.dart';
 import 'package:intellipilot/features/admin/data/dtos/admin_dtos.dart';
 import 'package:intellipilot/features/admin/data/dtos/app_token_dtos.dart';
+import 'package:intellipilot/features/admin/data/dtos/call_settings_dtos.dart';
 import 'package:intellipilot/features/admin/data/dtos/security_dtos.dart';
 import 'package:intellipilot/features/admin/data/dtos/sso_admin_dtos.dart';
 import 'package:intellipilot/features/admin/domain/admin_repository.dart';
@@ -462,6 +463,51 @@ class AdminRepositoryImpl implements AdminRepository {
     try {
       final r = await _api.dio.delete<dynamic>('$_base/branding/icon');
       return Ok(PlatformSettings.fromJson(r.data as Map<String, dynamic>));
+    } on DioException catch (e) {
+      return Err(mapDioExceptionToFailure(e));
+    } on Object catch (e) {
+      return Err(UnknownFailure(cause: e));
+    }
+  }
+
+  @override
+  Future<Result<CallSettings, AppFailure>> getCallSettings() async {
+    final res = await _api.get('$_base/calls');
+    return _mapOk(
+      res,
+      (r) => CallSettings.fromJson(r.data as Map<String, dynamic>),
+    );
+  }
+
+  @override
+  Future<Result<CallSettings, AppFailure>> updateCallSettings(
+    UpdateCallSettingsRequest req,
+  ) async {
+    try {
+      final r = await _api.dio.put<dynamic>(
+        '$_base/calls',
+        data: req.toJson(),
+      );
+      return Ok(CallSettings.fromJson(r.data as Map<String, dynamic>));
+    } on DioException catch (e) {
+      return Err(mapDioExceptionToFailure(e));
+    } on Object catch (e) {
+      return Err(UnknownFailure(cause: e));
+    }
+  }
+
+  @override
+  Future<Result<CallSettingsTestResult, AppFailure>> testCallSettings(
+    UpdateCallSettingsRequest req,
+  ) async {
+    try {
+      final r = await _api.dio.post<dynamic>(
+        '$_base/calls/test',
+        data: req.toTestJson(),
+      );
+      return Ok(
+        CallSettingsTestResult.fromJson(r.data as Map<String, dynamic>),
+      );
     } on DioException catch (e) {
       return Err(mapDioExceptionToFailure(e));
     } on Object catch (e) {

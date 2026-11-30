@@ -3,9 +3,12 @@
 #
 
 list(APPEND FLUTTER_PLUGIN_LIST
+  connectivity_plus
   dynamic_color
   flutter_secure_storage_windows
+  flutter_webrtc
   irondash_engine_context
+  livekit_client
   screen_retriever_windows
   super_native_extensions
   url_launcher_windows

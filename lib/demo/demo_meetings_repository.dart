@@ -49,6 +49,8 @@ class DemoMeetingsRepository implements MeetingsRepository {
     List<String>? issueIds,
     List<String>? epicIds,
     List<String>? customerIds,
+    GuestMode? guestMode,
+    bool? autoRecord,
   }) {
     final moved = setProject && projectId != m.projectId;
     return Meeting(
@@ -76,6 +78,8 @@ class DemoMeetingsRepository implements MeetingsRepository {
       version: m.version + 1,
       createdAt: m.createdAt,
       modifiedAt: DateTime.now(),
+      guestMode: guestMode ?? m.guestMode,
+      autoRecord: autoRecord ?? m.autoRecord,
     );
   }
 
@@ -139,6 +143,8 @@ class DemoMeetingsRepository implements MeetingsRepository {
       timezone: body.timezone ?? 'UTC',
       location: body.location,
       description: body.description,
+      guestMode: body.guestMode ?? GuestMode.lobby,
+      autoRecord: body.autoRecord ?? false,
       version: 1,
       createdAt: now,
       modifiedAt: now,
@@ -172,6 +178,8 @@ class DemoMeetingsRepository implements MeetingsRepository {
       projectId: body.projectId,
       participantIds: body.participantIds,
       cohostIds: body.cohostIds,
+      guestMode: body.guestMode,
+      autoRecord: body.autoRecord,
     );
     _meetings[m.id] = next;
     return Ok(next);

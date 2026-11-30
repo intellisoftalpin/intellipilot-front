@@ -1,4 +1,5 @@
 import 'package:intellipilot/features/meetings/data/dtos/meeting_dtos.dart';
+import 'package:intellipilot/features/meetings/presentation/widgets/meeting_call_bar.dart';
 import 'package:intellipilot/features/meetings/presentation/widgets/meeting_project_chip.dart';
 import 'package:intellipilot/features/projects/data/dtos/project_dtos.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
@@ -51,6 +52,7 @@ class MeetingTile extends StatelessWidget {
         : null;
 
     final badges = <Widget>[
+      if (meeting.isLive) const MeetingLiveBadge(compact: true),
       if (meeting.participantIds.isNotEmpty)
         _Badge(
           icon: Icons.people_outline,

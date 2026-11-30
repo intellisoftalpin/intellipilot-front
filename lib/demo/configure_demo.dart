@@ -11,6 +11,7 @@ import 'package:intellipilot/core/network/cookie_setup.dart';
 import 'package:intellipilot/core/network/server_endpoint.dart';
 import 'package:intellipilot/core/storage/hive_boxes.dart';
 import 'package:intellipilot/core/utils/uuid_gen.dart';
+import 'package:intellipilot/demo/demo_call_repository.dart';
 import 'package:intellipilot/demo/demo_meetings_repository.dart';
 import 'package:intellipilot/demo/demo_repositories.dart';
 import 'package:intellipilot/demo/demo_store.dart';
@@ -20,6 +21,9 @@ import 'package:intellipilot/features/auth/domain/auth_repository.dart';
 import 'package:intellipilot/features/auth/domain/sso_repository.dart';
 import 'package:intellipilot/features/backlog/domain/backlog_repository.dart';
 import 'package:intellipilot/features/board/domain/board_repository.dart';
+import 'package:intellipilot/features/calls/data/livekit_call_media.dart';
+import 'package:intellipilot/features/calls/domain/call_media.dart';
+import 'package:intellipilot/features/calls/domain/call_repository.dart';
 import 'package:intellipilot/features/catalog/domain/catalog_repository.dart';
 import 'package:intellipilot/features/docs/domain/docs_repository.dart';
 import 'package:intellipilot/features/links/domain/links_repository.dart';
@@ -122,6 +126,8 @@ Future<void> configureDemoDependencies() async {
       () => DemoMilestonesRepository(store),
     )
     ..registerLazySingleton<MeetingsRepository>(DemoMeetingsRepository.new)
+    ..registerLazySingleton<CallRepository>(DemoCallRepository.new)
+    ..registerFactory<CallMedia>(LiveKitCallMedia.new)
     ..registerLazySingleton<ProjectAccessCache>(
       () => ProjectAccessCache(
         profile: getIt<ProfileRepository>(),

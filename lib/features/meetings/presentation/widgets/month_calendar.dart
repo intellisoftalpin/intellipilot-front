@@ -646,6 +646,15 @@ class _MeetingChip extends StatelessWidget {
               children: [
                 Container(width: 3, color: color),
                 const SizedBox(width: 4),
+                if (meeting.isLive) ...[
+                  Icon(
+                    Icons.circle,
+                    key: Key('meetings-chip-live-${meeting.id}'),
+                    size: 8,
+                    color: scheme.error,
+                  ),
+                  const SizedBox(width: 3),
+                ],
                 if (start != null) ...[
                   Text(
                     start.wire,

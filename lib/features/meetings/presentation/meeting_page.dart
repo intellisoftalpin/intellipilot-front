@@ -8,12 +8,14 @@ import 'package:intellipilot/core/io/url_opener.dart';
 import 'package:intellipilot/core/network/sse/project_events_service.dart';
 import 'package:intellipilot/core/ui/empty_state.dart';
 import 'package:intellipilot/core/ui/markdown_text.dart';
+import 'package:intellipilot/features/calls/domain/call_repository.dart';
 import 'package:intellipilot/features/meetings/data/dtos/meeting_dtos.dart';
 import 'package:intellipilot/features/meetings/domain/meetings_repository.dart';
 import 'package:intellipilot/features/meetings/presentation/cubits/meeting_detail_cubit.dart';
 import 'package:intellipilot/features/meetings/presentation/cubits/meeting_uploads_cubit.dart';
 import 'package:intellipilot/features/meetings/presentation/meeting_format.dart';
 import 'package:intellipilot/features/meetings/presentation/meetings_page.dart';
+import 'package:intellipilot/features/meetings/presentation/widgets/meeting_call_bar.dart';
 import 'package:intellipilot/features/meetings/presentation/widgets/meeting_edit_dialog.dart';
 import 'package:intellipilot/features/meetings/presentation/widgets/meeting_files_tabs.dart';
 import 'package:intellipilot/features/meetings/presentation/widgets/meeting_links_tab.dart';
@@ -54,6 +56,9 @@ class MeetingPage extends StatelessWidget {
                   repo: getIt<MeetingsRepository>(),
                   meetingId: meetingId,
                   events: events,
+                  calls: getIt.isRegistered<CallRepository>()
+                      ? getIt<CallRepository>()
+                      : null,
                 );
                 unawaited(c.load());
                 return c;
@@ -72,6 +77,10 @@ class MeetingPage extends StatelessWidget {
             backRoute: contextProjectId == null
                 ? Routes.meetings
                 : Routes.projectMeetingsFor(contextProjectId!),
+            callRoute: Routes.meetingCallFor(
+              meetingId,
+              contextProjectId: contextProjectId,
+            ),
             viewer: viewer,
           ),
         );
@@ -81,10 +90,18 @@ class MeetingPage extends StatelessWidget {
 }
 
 class MeetingView extends StatelessWidget {
-  const MeetingView({required this.backRoute, required this.viewer, super.key});
+  const MeetingView({
+    required this.backRoute,
+    required this.viewer,
+    this.callRoute,
+    super.key,
+  });
 
   /// The calendar this page was opened from.
   final String backRoute;
+
+  /// The meeting's call screen; null hides the call entry.
+  final String? callRoute;
   final MeetingViewer viewer;
 
   @override
@@ -114,6 +131,7 @@ class MeetingView extends StatelessWidget {
         ),
         MeetingDetailLoaded(:final meeting, :final saving) => _Loaded(
           backRoute: backRoute,
+          callRoute: callRoute,
           viewer: viewer,
           meeting: meeting,
           saving: saving,
@@ -126,12 +144,14 @@ class MeetingView extends StatelessWidget {
 class _Loaded extends StatelessWidget {
   const _Loaded({
     required this.backRoute,
+    required this.callRoute,
     required this.viewer,
     required this.meeting,
     required this.saving,
   });
 
   final String backRoute;
+  final String? callRoute;
   final MeetingViewer viewer;
   final Meeting meeting;
   final bool saving;
@@ -153,6 +173,8 @@ class _Loaded extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _Header(backRoute: backRoute, viewer: viewer, meeting: meeting),
+          if (callRoute != null)
+            MeetingCallBar(meeting: meeting, callRoute: callRoute!),
           if (saving) const LinearProgressIndicator(minHeight: 2),
           TabBar(
             isScrollable: true,

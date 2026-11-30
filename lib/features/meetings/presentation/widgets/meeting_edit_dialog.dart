@@ -37,6 +37,8 @@ class MeetingFormValue {
     this.hostId,
     this.inviteeIds = const [],
     this.cohostIds = const [],
+    this.guestMode = GuestMode.lobby,
+    this.autoRecord = false,
   });
 
   final String title;
@@ -60,6 +62,12 @@ class MeetingFormValue {
   final List<String> inviteeIds;
   final List<String> cohostIds;
 
+  /// How guests with the meeting's code get into the call.
+  final GuestMode guestMode;
+
+  /// Record the call automatically when it starts.
+  final bool autoRecord;
+
   CreateMeetingRequest toCreate() => CreateMeetingRequest(
     title: title,
     date: date,
@@ -71,6 +79,8 @@ class MeetingFormValue {
     projectId: projectId,
     participantIds: inviteeIds,
     cohostIds: cohostIds,
+    guestMode: guestMode,
+    autoRecord: autoRecord,
   );
 
   /// Sends every field, so emptied ones are cleared on the server too.
@@ -87,6 +97,8 @@ class MeetingFormValue {
     projectId: projectId,
     participantIds: [?hostId, ...inviteeIds],
     cohostIds: cohostIds,
+    guestMode: guestMode,
+    autoRecord: autoRecord,
   );
 }
 
@@ -152,6 +164,8 @@ class _MeetingEditDialogState extends State<MeetingEditDialog> {
   UserRef? _host;
   List<UserRef> _invitees = [];
   final Set<String> _cohosts = {};
+  late GuestMode _guestMode;
+  late final bool _autoRecord;
 
   @override
   void initState() {
@@ -177,6 +191,8 @@ class _MeetingEditDialogState extends State<MeetingEditDialog> {
     _start = m?.startTime;
     _end = m?.endTime;
     _timezone = m?.timezone ?? widget.defaultTimezone;
+    _guestMode = m?.guestMode ?? GuestMode.lobby;
+    _autoRecord = m?.autoRecord ?? false;
   }
 
   /// Swap the id-only placeholders for real names and avatars.
@@ -289,7 +305,38 @@ class _MeetingEditDialogState extends State<MeetingEditDialog> {
           for (final id in inviteeIds)
             if (_cohosts.contains(id)) id,
         ],
+        guestMode: _guestMode,
+        autoRecord: _autoRecord,
       ),
+    );
+  }
+
+  Widget _callSection(AppLocalizations t) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          t.meetingCallSettings,
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        SwitchListTile(
+          key: const Key('meeting-guest-lobby'),
+          contentPadding: EdgeInsets.zero,
+          title: Text(t.meetingGuestLobby),
+          subtitle: Text(
+            _guestMode == GuestMode.lobby
+                ? t.meetingGuestLobbyOn
+                : t.meetingGuestLobbyOff,
+          ),
+          value: _guestMode == GuestMode.lobby,
+          onChanged: (v) => setState(
+            () => _guestMode = v ? GuestMode.lobby : GuestMode.direct,
+          ),
+        ),
+      ],
     );
   }
 
@@ -507,6 +554,8 @@ class _MeetingEditDialogState extends State<MeetingEditDialog> {
               ),
               const SizedBox(height: 12),
               _inviteeSection(t),
+              const SizedBox(height: 12),
+              _callSection(t),
               if (_error != null) ...[
                 const SizedBox(height: 12),
                 Text(

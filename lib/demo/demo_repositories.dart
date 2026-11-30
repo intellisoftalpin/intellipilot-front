@@ -20,6 +20,7 @@ import 'package:intellipilot/features/activity/data/dtos/activity_dtos.dart';
 import 'package:intellipilot/features/activity/domain/activity_repository.dart';
 import 'package:intellipilot/features/admin/data/dtos/admin_dtos.dart';
 import 'package:intellipilot/features/admin/data/dtos/app_token_dtos.dart';
+import 'package:intellipilot/features/admin/data/dtos/call_settings_dtos.dart';
 import 'package:intellipilot/features/admin/data/dtos/security_dtos.dart';
 import 'package:intellipilot/features/admin/data/dtos/sso_admin_dtos.dart';
 import 'package:intellipilot/features/admin/domain/admin_repository.dart';
@@ -3608,6 +3609,55 @@ class DemoAdminRepository implements AdminRepository {
     String userId,
     bool armed,
   ) async => const Err(_ssoUnavailable);
+
+  CallSettings _calls = CallSettings(
+    enabled: false,
+    serverUrl: '',
+    apiUrl: '',
+    apiKey: '',
+    apiSecretSet: false,
+    usable: false,
+    updatedAt: DateTime(2026),
+  );
+
+  @override
+  Future<Result<CallSettings, AppFailure>> getCallSettings() async {
+    await _tick();
+    return Ok(_calls);
+  }
+
+  @override
+  Future<Result<CallSettings, AppFailure>> updateCallSettings(
+    UpdateCallSettingsRequest req,
+  ) async {
+    await _tick();
+    final secretSet =
+        _calls.apiSecretSet || (req.apiSecret?.isNotEmpty ?? false);
+    _calls = CallSettings(
+      enabled: req.enabled,
+      serverUrl: req.serverUrl,
+      apiUrl: req.apiUrl,
+      apiKey: req.apiKey,
+      apiSecretSet: secretSet,
+      // Demo mode has no media server, so calls never become usable.
+      usable: false,
+      updatedAt: DateTime.now().toUtc(),
+    );
+    return Ok(_calls);
+  }
+
+  @override
+  Future<Result<CallSettingsTestResult, AppFailure>> testCallSettings(
+    UpdateCallSettingsRequest req,
+  ) async {
+    await _tick();
+    return const Ok(
+      CallSettingsTestResult(
+        ok: false,
+        error: 'Demo mode: no media server is configured.',
+      ),
+    );
+  }
 
   @override
   Future<Result<LdapSettings, AppFailure>> getLdapSettings() async {
