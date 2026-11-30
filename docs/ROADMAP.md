@@ -31,6 +31,7 @@ This roadmap is **phased**, not time-boxed. Each phase is a coherent, shippable 
 | 18 | Release engineering | 1 w | Flavors, signing, store metadata, autoupdate research | |
 | 19 | (Backend-blocked) realtime, notifications | TBD | Pending backend SSE/WS + notification endpoints | |
 | 20 | (Optional) offline-first cache | 2 w | If/when product wants it | |
+| 21 | Meeting calls (audio / video / screen share) | TBD | Live calls, guests, ringing, recording, "My meetings" calendar — plan in backend repo [`docs/MEETINGS_CALLS.md`](https://github.com/intellisoftalpin/intellipilot/blob/main/docs/MEETINGS_CALLS.md) | Phase 1 done |
 
 Total to a usable v1 (phases 0–18): **~25 person-weeks**.
 

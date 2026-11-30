@@ -4,23 +4,33 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intellipilot/core/error/app_failure.dart';
 import 'package:intellipilot/core/io/large_upload.dart';
+import 'package:intellipilot/core/models/user_ref.dart';
 import 'package:intellipilot/core/result/result.dart';
 import 'package:intellipilot/features/activity/data/dtos/activity_dtos.dart';
 import 'package:intellipilot/features/meetings/data/dtos/meeting_dtos.dart';
 import 'package:intellipilot/features/meetings/domain/meetings_repository.dart';
 
-MeetingListItem meetingRow(String id, DateTime date, {String? title}) =>
-    MeetingListItem(
-      id: id,
-      projectId: 'p1',
-      title: title ?? id,
-      date: date,
-      timezone: 'UTC',
-    );
+MeetingListItem meetingRow(
+  String id,
+  DateTime date, {
+  String? title,
+  String? projectId = 'p1',
+  MeetingTime? start,
+}) => MeetingListItem(
+  id: id,
+  projectId: projectId,
+  title: title ?? id,
+  startTime: start,
+  date: date,
+  timezone: 'UTC',
+);
 
 /// Records calls; answers from settable handlers.
 class FakeMeetingsRepository extends Fake implements MeetingsRepository {
   final List<(DateTime, DateTime)> rangeCalls = [];
+
+  /// `(scope, projectId)` of each [listRange] call.
+  final List<(MeetingScope, String?)> rangeFilters = [];
   List<MeetingListItem> rows = [];
 
   /// Drives an upload: the test pushes progress and completes it.
@@ -29,12 +39,14 @@ class FakeMeetingsRepository extends Fake implements MeetingsRepository {
   CancelToken? lastCancelToken;
 
   @override
-  Future<Result<MeetingRange, AppFailure>> listRange(
-    String projectId, {
+  Future<Result<MeetingRange, AppFailure>> listRange({
     required DateTime from,
     required DateTime to,
+    MeetingScope scope = MeetingScope.invited,
+    String? projectId,
   }) async {
     rangeCalls.add((from, to));
+    rangeFilters.add((scope, projectId));
     final inRange = rows
         .where((m) => !m.date.isBefore(from) && !m.date.isAfter(to))
         .toList();
@@ -57,17 +69,32 @@ class FakeMeetingsRepository extends Fake implements MeetingsRepository {
   Meeting? detail;
 
   @override
-  Future<Result<Meeting, AppFailure>> get(
-    String projectId,
-    String meetingId,
-  ) async => detail == null ? const Err(NotFoundFailure()) : Ok(detail!);
+  Future<Result<Meeting, AppFailure>> get(String meetingId) async =>
+      detail == null ? const Err(NotFoundFailure()) : Ok(detail!);
+
+  /// What the user lookups answer.
+  List<UserRef> users = [];
+
+  @override
+  Future<Result<List<UserRef>, AppFailure>> usersByIds(
+    List<String> ids,
+  ) async => Ok(users.where((u) => ids.contains(u.id)).toList());
+
+  @override
+  Future<Result<List<UserRef>, AppFailure>> searchUsers(
+    String query, {
+    int limit = 20,
+  }) async => Ok(
+    users
+        .where((u) => u.displayName.toLowerCase().contains(query.toLowerCase()))
+        .toList(),
+  );
 
   @override
   bool get supportsLargeUploads => true;
 
   @override
   Future<Result<Attachment, AppFailure>> uploadArtifact(
-    String projectId,
     String meetingId, {
     required PickedUpload file,
     required ArtifactKind kind,

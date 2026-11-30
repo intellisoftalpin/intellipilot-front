@@ -22,13 +22,11 @@ String absoluteSignedUrl(String signedUrl) {
 /// The meeting's recordings, each with an inline player.
 class RecordingsTab extends StatelessWidget {
   const RecordingsTab({
-    required this.projectId,
     required this.recordings,
     required this.canModify,
     super.key,
   });
 
-  final String projectId;
   final List<Attachment> recordings;
   final bool canModify;
 
@@ -58,13 +56,11 @@ class RecordingsTab extends StatelessWidget {
 /// the original transcript / summary files.
 class FilesTab extends StatelessWidget {
   const FilesTab({
-    required this.projectId,
     required this.files,
     required this.canModify,
     super.key,
   });
 
-  final String projectId;
   final List<Attachment> files;
   final bool canModify;
 

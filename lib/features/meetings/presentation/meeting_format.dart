@@ -58,6 +58,12 @@ String meetingFailureMessage(AppLocalizations t, AppFailure failure) {
       return t.meetingErrTimezone;
     case 'mime_mismatch':
       return t.meetingErrMimeMismatch;
+    case 'invitees_not_members':
+      return t.meetingErrNotMembers;
+    case 'host_required':
+      return t.meetingErrHostRequired;
+    case 'invalid_link':
+      return t.meetingErrInvalidLink;
   }
   if (failure.problem?.status == 413) return t.meetingErrTooLarge;
   return failure.serverMessage ?? t.errUnknown;

@@ -62,9 +62,13 @@ class _Events extends Fake implements ProjectEventsService {
 final _today = DateTime.now();
 final _day = DateTime(_today.year, _today.month, _today.day);
 
-Meeting _meeting() => Meeting(
+Meeting _meeting({String? projectId = 'p1', bool canDelete = false}) => Meeting(
   id: 'm1',
-  projectId: 'p1',
+  projectId: projectId,
+  hostId: 'u1',
+  participantIds: const ['u1'],
+  canModify: true,
+  canDelete: canDelete,
   title: 'Sprint review',
   date: _day,
   startTime: const MeetingTime(9, 30),
@@ -164,7 +168,10 @@ void main() {
         await _pump(tester, const MeetingsPage(projectId: 'p1'), size);
         expect(tester.takeException(), isNull);
         expect(find.text('New meeting'), findsOneWidget);
-        expect(find.text('Sprint review'), findsOneWidget);
+        // In the day panel, and as a chip in the grid on wide screens.
+        expect(find.text('Sprint review'), findsWidgets);
+        // A project tab has no scope or project filter.
+        expect(find.byKey(const Key('meetings-scope')), findsNothing);
         expect(find.text('09:00–10:00'), findsNothing);
         expect(_repo.rangeCalls, hasLength(1));
       });
@@ -174,13 +181,13 @@ void main() {
       ) async {
         await _pump(
           tester,
-          const MeetingPage(projectId: 'p1', meetingId: 'm1'),
+          const MeetingPage(contextProjectId: 'p1', meetingId: 'm1'),
           size,
         );
         expect(tester.takeException(), isNull);
         expect(find.text('Sprint review'), findsOneWidget);
         expect(find.textContaining('09:30–10:30'), findsOneWidget);
-        // Edit but no delete for a developer.
+        // Edit but no delete: the meeting's own rights decide.
         expect(find.byKey(const Key('meeting-edit')), findsOneWidget);
         expect(find.byKey(const Key('meeting-delete')), findsNothing);
 
@@ -200,6 +207,47 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+  });
+
+  group('global meetings', () {
+    setUp(() => _setUp({Permission.issueView}));
+
+    testWidgets('lists my meetings across projects with filters', (
+      tester,
+    ) async {
+      await _pump(tester, const MeetingsPage(), const Size(1400, 900));
+      expect(tester.takeException(), isNull);
+      // No project permission needed: anyone may create a meeting here.
+      expect(find.text('New meeting'), findsOneWidget);
+      expect(find.byKey(const Key('meetings-scope')), findsOneWidget);
+      expect(find.byKey(const Key('meetings-project-filter')), findsOneWidget);
+      expect(_repo.rangeFilters.single, (MeetingScope.invited, null));
+
+      await tester.tap(find.text('All I can see'));
+      await tester.pumpAndSettle();
+      expect(_repo.rangeFilters.last, (MeetingScope.visible, null));
+    });
+
+    testWidgets('a meeting without a project has no project links', (
+      tester,
+    ) async {
+      _repo.detail = _meeting(projectId: null, canDelete: true);
+      await _pump(
+        tester,
+        const MeetingPage(meetingId: 'm1'),
+        const Size(1400, 900),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.text('No project'), findsOneWidget);
+      expect(find.byKey(const Key('meeting-delete')), findsOneWidget);
+      await _tapTab(tester, 'Links');
+      expect(find.text('Participants'), findsOneWidget);
+      expect(find.text('Issues'), findsNothing);
+      expect(
+        find.textContaining('once the meeting belongs to a project'),
+        findsOneWidget,
+      );
+    });
   });
 
   group('without meeting.view', () {

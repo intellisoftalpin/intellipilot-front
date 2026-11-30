@@ -99,6 +99,9 @@ abstract class Routes {
 
   /// Milestones across every project the user may see them in.
   static const milestones = '/milestones';
+
+  /// Meetings across every project, plus meetings without a project.
+  static const meetings = '/meetings';
   static const acceptInvitation = '/i';
   // Platform-admin (V011) — only superadmins should reach these; the
   // backend gates the API with 403, and the SPA hides the nav entry for
@@ -175,9 +178,13 @@ abstract class Routes {
   static String wikiPageFor(String projectId, String pageId) =>
       '/projects/$projectId/wiki/$pageId';
 
-  /// A single meeting of a project.
+  /// A single meeting of a project, inside the project's navigation.
   static String meetingFor(String projectId, String meetingId) =>
       '/projects/$projectId/meetings/$meetingId';
+
+  /// A single meeting outside any project's navigation — the only address of
+  /// a meeting without a project.
+  static String globalMeetingFor(String meetingId) => '/meetings/$meetingId';
 
   /// One external documentation source, optionally at a specific document.
   static String docSourceFor(
@@ -310,6 +317,19 @@ GoRouter buildRouter({required SessionBloc session}) {
             path: Routes.timesheet,
             name: 'timesheet',
             builder: (context, state) => const TimesheetPage(),
+          ),
+          GoRoute(
+            path: Routes.meetings,
+            name: 'meetings',
+            builder: (context, state) => const MeetingsPage(),
+          ),
+          GoRoute(
+            path: '/meetings/:meetingId',
+            name: 'global_meeting_detail',
+            builder: (context, state) => MeetingPage(
+              key: ValueKey(state.pathParameters['meetingId']),
+              meetingId: state.pathParameters['meetingId']!,
+            ),
           ),
           GoRoute(
             path: '/projects/:id/time',
@@ -459,7 +479,7 @@ GoRouter buildRouter({required SessionBloc session}) {
                 // One page per meeting: going from one to another rebuilds
                 // it in place otherwise, keeping the first meeting's cubits.
                 key: ValueKey(state.pathParameters['meetingId']),
-                projectId: pid,
+                contextProjectId: pid,
                 meetingId: state.pathParameters['meetingId']!,
               ),
             ),

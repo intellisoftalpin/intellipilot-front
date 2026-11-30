@@ -31,6 +31,21 @@ enum MeetingLinkKind {
   final String wire;
 }
 
+/// Which meetings the global calendar lists.
+enum MeetingScope {
+  /// Meetings the signed-in user is invited to (host, co-host, participant).
+  invited('invited'),
+
+  /// Every meeting the signed-in user may see.
+  visible('visible');
+
+  const MeetingScope(this.wire);
+  final String wire;
+}
+
+/// The `project_id` filter value selecting meetings without a project.
+const kNoProjectFilter = 'none';
+
 /// A calendar day with no time of day. Meetings are kept on the date they
 /// were entered — never shifted through a time zone — so the client only ever
 /// deals in plain `YYYY-MM-DD` values.
@@ -95,10 +110,11 @@ List<String> _ids(Object? raw) =>
 class MeetingListItem {
   const MeetingListItem({
     required this.id,
-    required this.projectId,
     required this.title,
     required this.date,
     required this.timezone,
+    this.projectId,
+    this.hostId,
     this.startTime,
     this.endTime,
     this.location = '',
@@ -112,7 +128,8 @@ class MeetingListItem {
   factory MeetingListItem.fromJson(Map<String, dynamic> json) =>
       MeetingListItem(
         id: json['id'] as String,
-        projectId: json['project_id'] as String,
+        projectId: json['project_id'] as String?,
+        hostId: json['host_id'] as String?,
         title: json['title'] as String? ?? '',
         date: parseMeetingDate(json['meeting_date'] as String),
         startTime: MeetingTime.tryParse(json['start_time'] as String?),
@@ -127,7 +144,12 @@ class MeetingListItem {
       );
 
   final String id;
-  final String projectId;
+
+  /// Null for a meeting without a project.
+  final String? projectId;
+
+  /// The meeting's host (always one of [participantIds]), when known.
+  final String? hostId;
   final String title;
 
   /// The calendar day, at local midnight (only y/m/d are meaningful).
@@ -178,7 +200,6 @@ class MeetingRange {
 class Meeting {
   const Meeting({
     required this.id,
-    required this.projectId,
     required this.title,
     required this.date,
     required this.timezone,
@@ -192,6 +213,11 @@ class Meeting {
     this.summary = '',
     this.transcript = '',
     this.createdBy,
+    this.projectId,
+    this.hostId,
+    this.cohostIds = const [],
+    this.canModify = false,
+    this.canDelete = false,
     this.participantIds = const [],
     this.issueIds = const [],
     this.epicIds = const [],
@@ -201,7 +227,11 @@ class Meeting {
 
   factory Meeting.fromJson(Map<String, dynamic> json) => Meeting(
     id: json['id'] as String,
-    projectId: json['project_id'] as String,
+    projectId: json['project_id'] as String?,
+    hostId: json['host_id'] as String?,
+    cohostIds: _ids(json['cohost_ids']),
+    canModify: json['can_modify'] as bool? ?? false,
+    canDelete: json['can_delete'] as bool? ?? false,
     title: json['title'] as String? ?? '',
     date: parseMeetingDate(json['meeting_date'] as String),
     startTime: MeetingTime.tryParse(json['start_time'] as String?),
@@ -225,7 +255,19 @@ class Meeting {
   );
 
   final String id;
-  final String projectId;
+
+  /// Null for a meeting without a project.
+  final String? projectId;
+
+  /// The meeting's host (always one of [participantIds]).
+  final String? hostId;
+
+  /// Participants who share the host's rights.
+  final List<String> cohostIds;
+
+  /// What the signed-in user may do with this meeting, as the server decided.
+  final bool canModify;
+  final bool canDelete;
   final String title;
   final DateTime date;
   final MeetingTime? startTime;
@@ -256,6 +298,9 @@ class Meeting {
   List<Attachment> artifactsOf(ArtifactKind kind) =>
       artifacts.where((a) => ArtifactKind.fromWire(a.kind) == kind).toList();
 
+  bool get hasProjectLinks =>
+      issueIds.isNotEmpty || epicIds.isNotEmpty || customerIds.isNotEmpty;
+
   List<String> idsOf(MeetingLinkKind kind) => switch (kind) {
     MeetingLinkKind.participants => participantIds,
     MeetingLinkKind.issues => issueIds,
@@ -274,6 +319,9 @@ class CreateMeetingRequest {
     this.timezone,
     this.location = '',
     this.description = '',
+    this.projectId,
+    this.participantIds = const [],
+    this.cohostIds = const [],
   });
 
   final String title;
@@ -284,6 +332,13 @@ class CreateMeetingRequest {
   final String location;
   final String description;
 
+  /// Null creates a meeting without a project.
+  final String? projectId;
+
+  /// Invitees besides the creator, who always becomes the host.
+  final List<String> participantIds;
+  final List<String> cohostIds;
+
   Map<String, dynamic> toJson() => {
     'title': title,
     'meeting_date': formatMeetingDate(date),
@@ -292,6 +347,9 @@ class CreateMeetingRequest {
     if (timezone != null) 'timezone': timezone,
     if (location.isNotEmpty) 'location': location,
     if (description.isNotEmpty) 'description': description,
+    'project_id': projectId,
+    if (participantIds.isNotEmpty) 'participant_ids': participantIds,
+    if (cohostIds.isNotEmpty) 'cohost_ids': cohostIds,
   };
 }
 
@@ -309,6 +367,10 @@ class UpdateMeetingRequest {
     this.description,
     this.summary,
     this.transcript,
+    this.setProject = false,
+    this.projectId,
+    this.participantIds,
+    this.cohostIds,
   });
 
   final String? title;
@@ -324,6 +386,15 @@ class UpdateMeetingRequest {
   final String? summary;
   final String? transcript;
 
+  /// When true, [projectId] is sent as given: an id moves the meeting into
+  /// that project, `null` detaches it.
+  final bool setProject;
+  final String? projectId;
+
+  /// When set, replaces the invitee / co-host sets.
+  final List<String>? participantIds;
+  final List<String>? cohostIds;
+
   Map<String, dynamic> toJson() => {
     'title': ?title,
     if (date != null) 'meeting_date': formatMeetingDate(date!),
@@ -336,5 +407,8 @@ class UpdateMeetingRequest {
     'description': ?description,
     'summary': ?summary,
     'transcript': ?transcript,
+    if (setProject) 'project_id': projectId,
+    'participant_ids': ?participantIds,
+    'cohost_ids': ?cohostIds,
   };
 }

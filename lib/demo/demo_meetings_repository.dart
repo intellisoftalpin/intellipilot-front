@@ -2,25 +2,23 @@ import 'package:dio/dio.dart';
 import 'package:intellipilot/core/error/app_failure.dart';
 import 'package:intellipilot/core/io/file_picker.dart';
 import 'package:intellipilot/core/io/large_upload.dart';
+import 'package:intellipilot/core/models/user_ref.dart';
 import 'package:intellipilot/core/result/result.dart';
 import 'package:intellipilot/features/activity/data/dtos/activity_dtos.dart';
 import 'package:intellipilot/features/meetings/data/dtos/meeting_dtos.dart';
 import 'package:intellipilot/features/meetings/domain/meetings_repository.dart';
 
 /// In-memory meetings for demo mode: create, edit, link and delete work;
-/// files do not (there is no server to hold them).
+/// files do not (there is no server to hold them). The demo user hosts and
+/// may edit everything.
 class DemoMeetingsRepository implements MeetingsRepository {
   final Map<String, Meeting> _meetings = {};
   var _seq = 0;
 
-  Meeting? _find(String projectId, String id) {
-    final m = _meetings[id];
-    return m != null && m.projectId == projectId ? m : null;
-  }
-
   MeetingListItem _item(Meeting m) => MeetingListItem(
     id: m.id,
     projectId: m.projectId,
+    hostId: m.hostId,
     title: m.title,
     date: m.date,
     startTime: m.startTime,
@@ -44,45 +42,60 @@ class DemoMeetingsRepository implements MeetingsRepository {
     String? description,
     String? summary,
     String? transcript,
+    bool setProject = false,
+    String? projectId,
     List<String>? participantIds,
+    List<String>? cohostIds,
     List<String>? issueIds,
     List<String>? epicIds,
     List<String>? customerIds,
-  }) => Meeting(
-    id: m.id,
-    projectId: m.projectId,
-    title: title ?? m.title,
-    date: date ?? m.date,
-    startTime: setTimes ? startTime : m.startTime,
-    endTime: setTimes ? endTime : m.endTime,
-    timezone: timezone ?? m.timezone,
-    location: location ?? m.location,
-    description: description ?? m.description,
-    summary: summary ?? m.summary,
-    transcript: transcript ?? m.transcript,
-    createdBy: m.createdBy,
-    participantIds: participantIds ?? m.participantIds,
-    issueIds: issueIds ?? m.issueIds,
-    epicIds: epicIds ?? m.epicIds,
-    customerIds: customerIds ?? m.customerIds,
-    version: m.version + 1,
-    createdAt: m.createdAt,
-    modifiedAt: DateTime.now(),
-  );
+  }) {
+    final moved = setProject && projectId != m.projectId;
+    return Meeting(
+      id: m.id,
+      projectId: setProject ? projectId : m.projectId,
+      hostId: m.hostId,
+      cohostIds: cohostIds ?? m.cohostIds,
+      canModify: true,
+      canDelete: true,
+      title: title ?? m.title,
+      date: date ?? m.date,
+      startTime: setTimes ? startTime : m.startTime,
+      endTime: setTimes ? endTime : m.endTime,
+      timezone: timezone ?? m.timezone,
+      location: location ?? m.location,
+      description: description ?? m.description,
+      summary: summary ?? m.summary,
+      transcript: transcript ?? m.transcript,
+      createdBy: m.createdBy,
+      participantIds: participantIds ?? m.participantIds,
+      // Links are project-scoped: a move drops them, as the server does.
+      issueIds: moved ? const [] : (issueIds ?? m.issueIds),
+      epicIds: moved ? const [] : (epicIds ?? m.epicIds),
+      customerIds: moved ? const [] : (customerIds ?? m.customerIds),
+      version: m.version + 1,
+      createdAt: m.createdAt,
+      modifiedAt: DateTime.now(),
+    );
+  }
 
   @override
-  Future<Result<MeetingRange, AppFailure>> listRange(
-    String projectId, {
+  Future<Result<MeetingRange, AppFailure>> listRange({
     required DateTime from,
     required DateTime to,
+    MeetingScope scope = MeetingScope.invited,
+    String? projectId,
   }) async {
+    bool inProject(Meeting m) => switch (projectId) {
+      null => true,
+      kNoProjectFilter => m.projectId == null,
+      final id => m.projectId == id,
+    };
     final list =
         _meetings.values
             .where(
               (m) =>
-                  m.projectId == projectId &&
-                  !m.date.isBefore(from) &&
-                  !m.date.isAfter(to),
+                  inProject(m) && !m.date.isBefore(from) && !m.date.isAfter(to),
             )
             .toList()
           ..sort((a, b) => a.date.compareTo(b.date));
@@ -102,23 +115,23 @@ class DemoMeetingsRepository implements MeetingsRepository {
   }
 
   @override
-  Future<Result<Meeting, AppFailure>> get(
-    String projectId,
-    String meetingId,
-  ) async {
-    final m = _find(projectId, meetingId);
+  Future<Result<Meeting, AppFailure>> get(String meetingId) async {
+    final m = _meetings[meetingId];
     return m == null ? const Err(NotFoundFailure()) : Ok(m);
   }
 
   @override
-  Future<Result<Meeting, AppFailure>> create(
-    String projectId,
-    CreateMeetingRequest body,
-  ) async {
+  Future<Result<Meeting, AppFailure>> create(CreateMeetingRequest body) async {
     final now = DateTime.now();
+    const host = 'demo-user';
     final m = Meeting(
       id: 'demo-meeting-${++_seq}',
-      projectId: projectId,
+      projectId: body.projectId,
+      hostId: host,
+      cohostIds: body.cohostIds,
+      canModify: true,
+      canDelete: true,
+      participantIds: [host, ...body.participantIds.where((id) => id != host)],
       title: body.title,
       date: body.date,
       startTime: body.startTime,
@@ -136,12 +149,11 @@ class DemoMeetingsRepository implements MeetingsRepository {
 
   @override
   Future<Result<Meeting, AppFailure>> update(
-    String projectId,
     String meetingId, {
     required UpdateMeetingRequest body,
     required String etag,
   }) async {
-    final m = _find(projectId, meetingId);
+    final m = _meetings[meetingId];
     if (m == null) return const Err(NotFoundFailure());
     if (m.etag != etag) return const Err(ConflictFailure());
     final next = _copy(
@@ -156,27 +168,27 @@ class DemoMeetingsRepository implements MeetingsRepository {
       description: body.description,
       summary: body.summary,
       transcript: body.transcript,
+      setProject: body.setProject,
+      projectId: body.projectId,
+      participantIds: body.participantIds,
+      cohostIds: body.cohostIds,
     );
     _meetings[m.id] = next;
     return Ok(next);
   }
 
   @override
-  Future<Result<Unit, AppFailure>> delete(
-    String projectId,
-    String meetingId,
-  ) async {
+  Future<Result<Unit, AppFailure>> delete(String meetingId) async {
     _meetings.remove(meetingId);
     return const Ok(Unit.instance);
   }
 
   Future<Result<Meeting, AppFailure>> _relink(
-    String projectId,
     String meetingId,
     MeetingLinkKind kind,
     List<String> Function(List<String>) change,
   ) async {
-    final m = _find(projectId, meetingId);
+    final m = _meetings[meetingId];
     if (m == null) return const Err(NotFoundFailure());
     final ids = change(m.idsOf(kind));
     final next = _copy(
@@ -192,12 +204,10 @@ class DemoMeetingsRepository implements MeetingsRepository {
 
   @override
   Future<Result<Meeting, AppFailure>> link(
-    String projectId,
     String meetingId,
     MeetingLinkKind kind,
     String targetId,
   ) => _relink(
-    projectId,
     meetingId,
     kind,
     (ids) => ids.contains(targetId) ? ids : [...ids, targetId],
@@ -205,12 +215,10 @@ class DemoMeetingsRepository implements MeetingsRepository {
 
   @override
   Future<Result<Meeting, AppFailure>> unlink(
-    String projectId,
     String meetingId,
     MeetingLinkKind kind,
     String targetId,
   ) => _relink(
-    projectId,
     meetingId,
     kind,
     (ids) => ids.where((i) => i != targetId).toList(),
@@ -224,7 +232,6 @@ class DemoMeetingsRepository implements MeetingsRepository {
 
   @override
   Future<Result<Attachment, AppFailure>> uploadArtifact(
-    String projectId,
     String meetingId, {
     required PickedUpload file,
     required ArtifactKind kind,
@@ -234,19 +241,17 @@ class DemoMeetingsRepository implements MeetingsRepository {
 
   @override
   Future<Result<Unit, AppFailure>> deleteArtifact(
-    String projectId,
     String meetingId,
     String attachmentId,
   ) async => const Ok(Unit.instance);
 
   @override
   Future<Result<Meeting, AppFailure>> importText(
-    String projectId,
     String meetingId, {
     required MeetingTextTarget target,
     required PickedFile file,
   }) async {
-    final m = _find(projectId, meetingId);
+    final m = _meetings[meetingId];
     if (m == null) return const Err(NotFoundFailure());
     final text = String.fromCharCodes(file.bytes);
     final next = _copy(
@@ -260,7 +265,7 @@ class DemoMeetingsRepository implements MeetingsRepository {
 
   @override
   Future<Result<SignedDownload, AppFailure>> signUrl(
-    String projectId,
+    String meetingId,
     String attachmentId,
   ) async => const Err(NotFoundFailure());
 
@@ -285,4 +290,15 @@ class DemoMeetingsRepository implements MeetingsRepository {
         .map(_item)
         .toList(),
   );
+
+  @override
+  Future<Result<List<UserRef>, AppFailure>> searchUsers(
+    String query, {
+    int limit = 20,
+  }) async => const Ok([]);
+
+  @override
+  Future<Result<List<UserRef>, AppFailure>> usersByIds(
+    List<String> ids,
+  ) async => const Ok([]);
 }

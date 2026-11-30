@@ -111,7 +111,10 @@ class _CmdKState extends State<_CmdK> {
     ),
     'epic' => Routes.entityDetailFor(r.projectId, EntityKind.epic, r.entityId),
     'wiki' => Routes.wikiPageFor(r.projectId, r.entityId),
-    'meeting' => Routes.meetingFor(r.projectId, r.entityId),
+    'meeting' =>
+      r.projectId.isEmpty
+          ? Routes.globalMeetingFor(r.entityId)
+          : Routes.meetingFor(r.projectId, r.entityId),
     // Comments have no standalone page — land on the project as a fallback.
     _ => Routes.projectDetailFor(r.projectId),
   };

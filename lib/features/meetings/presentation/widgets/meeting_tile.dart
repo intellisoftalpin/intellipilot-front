@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:intellipilot/features/meetings/data/dtos/meeting_dtos.dart';
-import 'package:intellipilot/features/meetings/presentation/meeting_format.dart';
+import 'package:intellipilot/features/meetings/presentation/widgets/meeting_project_chip.dart';
+import 'package:intellipilot/features/projects/data/dtos/project_dtos.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
 
-/// One meeting in a list: time, title, location, and which artefacts it has.
+/// One meeting in a list: a colored time column, title, project, location,
+/// people and which artefacts it has.
 class MeetingTile extends StatelessWidget {
   const MeetingTile({
     required this.meeting,
     required this.onTap,
     this.viewerTimezone,
     this.showDate = false,
+    this.showProject = false,
+    this.project,
     super.key,
   });
 
@@ -20,24 +24,38 @@ class MeetingTile extends StatelessWidget {
   /// Prefix the time with the date — for lists spanning many days.
   final bool showDate;
 
+  /// Show the project chip (global calendar).
+  final bool showProject;
+
+  /// The meeting's project, when known; colors the tile.
+  final Project? project;
+
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurfaceVariant;
-    final time = meetingTimeLabel(
-      t,
-      start: meeting.startTime,
-      end: meeting.endTime,
-      timezone: meeting.timezone,
-      viewerTimezone: viewerTimezone,
+    final scheme = theme.colorScheme;
+    final muted = scheme.onSurfaceVariant;
+    final accent = meetingAccent(
+      scheme,
+      project,
+      hasProject: meeting.projectId != null,
     );
-    final when = showDate
-        ? '${MaterialLocalizations.of(context).formatMediumDate(meeting.date)}'
-              ' · $time'
-        : time;
+    final start = meeting.startTime;
+    final end = meeting.endTime;
+    final zoneNote =
+        start != null &&
+            viewerTimezone != null &&
+            meeting.timezone != viewerTimezone
+        ? meeting.timezone
+        : null;
 
     final badges = <Widget>[
+      if (meeting.participantIds.isNotEmpty)
+        _Badge(
+          icon: Icons.people_outline,
+          label: t.meetingParticipantsCount(meeting.participantIds.length),
+        ),
       if (meeting.hasSummary)
         _Badge(icon: Icons.notes_outlined, label: t.meetingTabSummary),
       if (meeting.hasTranscript)
@@ -54,33 +72,102 @@ class MeetingTile extends StatelessWidget {
         ),
     ];
 
-    return ListTile(
-      onTap: onTap,
-      leading: const Icon(Icons.groups_outlined),
-      title: Text(
-        meeting.title,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontWeight: FontWeight.w600),
-      ),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(when, style: TextStyle(color: muted)),
-          if (meeting.location.isNotEmpty)
-            Text(
-              meeting.location,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: muted),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: Material(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(10),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(width: 4, color: accent),
+                SizedBox(
+                  width: 64,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 10, 4, 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (showDate)
+                          Text(
+                            MaterialLocalizations.of(
+                              context,
+                            ).formatShortMonthDay(meeting.date),
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: muted,
+                            ),
+                          ),
+                        Text(
+                          start?.wire ?? t.meetingsAllDay,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        if (end != null)
+                          Text(
+                            end.wire,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: muted,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 10, 12, 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          meeting.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        if (showProject) ...[
+                          const SizedBox(height: 4),
+                          MeetingProjectChip(
+                            project: project,
+                            hasProject: meeting.projectId != null,
+                          ),
+                        ],
+                        if (meeting.location.isNotEmpty || zoneNote != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(
+                              [
+                                if (meeting.location.isNotEmpty)
+                                  meeting.location,
+                                ?zoneNote,
+                              ].join(' · '),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: muted,
+                              ),
+                            ),
+                          ),
+                        if (badges.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Wrap(spacing: 10, runSpacing: 2, children: badges),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
-          if (badges.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Wrap(spacing: 10, runSpacing: 2, children: badges),
-          ],
-        ],
+          ),
+        ),
       ),
-      isThreeLine: meeting.location.isNotEmpty || badges.isNotEmpty,
     );
   }
 }

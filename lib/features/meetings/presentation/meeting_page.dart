@@ -18,25 +18,30 @@ import 'package:intellipilot/features/meetings/presentation/meetings_page.dart';
 import 'package:intellipilot/features/meetings/presentation/widgets/meeting_edit_dialog.dart';
 import 'package:intellipilot/features/meetings/presentation/widgets/meeting_files_tabs.dart';
 import 'package:intellipilot/features/meetings/presentation/widgets/meeting_links_tab.dart';
+import 'package:intellipilot/features/meetings/presentation/widgets/meeting_project_chip.dart';
 import 'package:intellipilot/features/meetings/presentation/widgets/meeting_text_tabs.dart';
-import 'package:intellipilot/features/projects/domain/permission.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
 
 /// One meeting: its details, minutes, recordings, files and links.
+///
+/// [contextProjectId] is the project whose navigation the page sits in (the
+/// project tab's address); null at the meeting's global address. It only
+/// decides where "back" leads — the meeting itself says which project, if
+/// any, it belongs to, and what the viewer may do with it.
 class MeetingPage extends StatelessWidget {
   const MeetingPage({
-    required this.projectId,
     required this.meetingId,
+    this.contextProjectId,
     super.key,
   });
 
-  final String projectId;
+  final String? contextProjectId;
   final String meetingId;
 
   @override
   Widget build(BuildContext context) {
     return MeetingViewerGate(
-      projectId: projectId,
+      requireView: false,
       builder: (context, viewer) {
         final events = getIt.isRegistered<ProjectEventsService>()
             ? getIt<ProjectEventsService>()
@@ -47,7 +52,6 @@ class MeetingPage extends StatelessWidget {
               create: (_) {
                 final c = MeetingDetailCubit(
                   repo: getIt<MeetingsRepository>(),
-                  projectId: projectId,
                   meetingId: meetingId,
                   events: events,
                 );
@@ -58,14 +62,18 @@ class MeetingPage extends StatelessWidget {
             BlocProvider<MeetingUploadsCubit>(
               create: (context) => MeetingUploadsCubit(
                 repo: getIt<MeetingsRepository>(),
-                projectId: projectId,
                 meetingId: meetingId,
                 onUploaded: () =>
                     context.read<MeetingDetailCubit>().artifactAdded(),
               ),
             ),
           ],
-          child: MeetingView(projectId: projectId, viewer: viewer),
+          child: MeetingView(
+            backRoute: contextProjectId == null
+                ? Routes.meetings
+                : Routes.projectMeetingsFor(contextProjectId!),
+            viewer: viewer,
+          ),
         );
       },
     );
@@ -73,9 +81,10 @@ class MeetingPage extends StatelessWidget {
 }
 
 class MeetingView extends StatelessWidget {
-  const MeetingView({required this.projectId, required this.viewer, super.key});
+  const MeetingView({required this.backRoute, required this.viewer, super.key});
 
-  final String projectId;
+  /// The calendar this page was opened from.
+  final String backRoute;
   final MeetingViewer viewer;
 
   @override
@@ -99,12 +108,12 @@ class MeetingView extends StatelessWidget {
           icon: Icons.event_busy_outlined,
           title: t.meetingDeleted,
           action: FilledButton(
-            onPressed: () => context.go(Routes.projectMeetingsFor(projectId)),
+            onPressed: () => context.go(backRoute),
             child: Text(t.meetingBackToCalendar),
           ),
         ),
         MeetingDetailLoaded(:final meeting, :final saving) => _Loaded(
-          projectId: projectId,
+          backRoute: backRoute,
           viewer: viewer,
           meeting: meeting,
           saving: saving,
@@ -116,13 +125,13 @@ class MeetingView extends StatelessWidget {
 
 class _Loaded extends StatelessWidget {
   const _Loaded({
-    required this.projectId,
+    required this.backRoute,
     required this.viewer,
     required this.meeting,
     required this.saving,
   });
 
-  final String projectId;
+  final String backRoute;
   final MeetingViewer viewer;
   final Meeting meeting;
   final bool saving;
@@ -130,7 +139,7 @@ class _Loaded extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    final mayModify = viewer.access.has(Permission.meetingModify);
+    final mayModify = meeting.canModify;
     // Text editors keep their controls through a save (they show their own
     // progress); the other tabs pause their actions while one is running.
     final canModify = mayModify && !saving;
@@ -143,7 +152,7 @@ class _Loaded extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Header(projectId: projectId, viewer: viewer, meeting: meeting),
+          _Header(backRoute: backRoute, viewer: viewer, meeting: meeting),
           if (saving) const LinearProgressIndicator(minHeight: 2),
           TabBar(
             isScrollable: true,
@@ -163,17 +172,14 @@ class _Loaded extends StatelessWidget {
                 SummaryTab(meeting: meeting, canModify: mayModify),
                 TranscriptTab(meeting: meeting, canModify: mayModify),
                 RecordingsTab(
-                  projectId: projectId,
                   recordings: recordings,
                   canModify: canModify,
                 ),
                 FilesTab(
-                  projectId: projectId,
                   files: files,
                   canModify: canModify,
                 ),
                 MeetingLinksTab(
-                  projectId: projectId,
                   meeting: meeting,
                   canModify: canModify,
                 ),
@@ -188,12 +194,12 @@ class _Loaded extends StatelessWidget {
 
 class _Header extends StatelessWidget {
   const _Header({
-    required this.projectId,
+    required this.backRoute,
     required this.viewer,
     required this.meeting,
   });
 
-  final String projectId;
+  final String backRoute;
   final MeetingViewer viewer;
   final Meeting meeting;
 
@@ -206,6 +212,8 @@ class _Header extends StatelessWidget {
       initialDate: meeting.date,
       defaultTimezone: viewer.timezone,
       initial: meeting,
+      projects: viewer.projects,
+      me: viewer.me,
     );
     if (value == null) return;
     final failure = await cubit.update(value.toUpdate());
@@ -246,7 +254,7 @@ class _Header extends StatelessWidget {
       );
       return;
     }
-    router.go(Routes.projectMeetingsFor(projectId));
+    router.go(backRoute);
   }
 
   @override
@@ -268,8 +276,7 @@ class _Header extends StatelessWidget {
               IconButton(
                 icon: const Icon(Icons.arrow_back),
                 tooltip: t.meetingBackToCalendar,
-                onPressed: () =>
-                    context.go(Routes.projectMeetingsFor(projectId)),
+                onPressed: () => context.go(backRoute),
               ),
               const SizedBox(width: 4),
               Expanded(
@@ -284,7 +291,12 @@ class _Header extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 6),
+                      MeetingProjectChip(
+                        project: viewer.projectById(meeting.projectId),
+                        hasProject: meeting.projectId != null,
+                      ),
+                      const SizedBox(height: 6),
                       Text(
                         '${meetingDayLabel(context, meeting.date)} · '
                         '${meetingTimeLabel(t, start: meeting.startTime, end: meeting.endTime, timezone: meeting.timezone, viewerTimezone: viewer.timezone)}',
@@ -328,14 +340,14 @@ class _Header extends StatelessWidget {
                   ),
                 ),
               ),
-              if (viewer.access.has(Permission.meetingModify))
+              if (meeting.canModify)
                 IconButton(
                   key: const Key('meeting-edit'),
                   icon: const Icon(Icons.edit_outlined),
                   tooltip: t.meetingEditTitle,
                   onPressed: () => unawaited(_edit(context)),
                 ),
-              if (viewer.access.has(Permission.meetingDelete))
+              if (meeting.canDelete)
                 IconButton(
                   key: const Key('meeting-delete'),
                   icon: const Icon(Icons.delete_outline),

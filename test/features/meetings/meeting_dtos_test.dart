@@ -84,6 +84,34 @@ void main() {
       expect(m.timezone, 'UTC');
       expect(m.artifacts, isEmpty);
       expect(m.summary, isEmpty);
+      // An older server says nothing about rights: read-only.
+      expect(m.canModify, isFalse);
+      expect(m.canDelete, isFalse);
+      expect(m.cohostIds, isEmpty);
+    });
+
+    test('a meeting without a project, with roles and rights', () {
+      final m = Meeting.fromJson({
+        ..._detail,
+        'project_id': null,
+        'host_id': 'u1',
+        'cohost_ids': ['u2'],
+        'can_modify': true,
+        'can_delete': false,
+        'artifacts': [
+          {
+            ...(_detail['artifacts'] as List<dynamic>).first
+                as Map<String, dynamic>,
+            'project_id': null,
+          },
+        ],
+      });
+      expect(m.projectId, isNull);
+      expect(m.hostId, 'u1');
+      expect(m.cohostIds, ['u2']);
+      expect(m.canModify, isTrue);
+      expect(m.canDelete, isFalse);
+      expect(m.artifacts.single.projectId, isEmpty);
     });
   });
 
@@ -111,6 +139,8 @@ void main() {
       ],
     });
     final row = r.meetings.single;
+    expect(row.projectId, 'p1');
+    expect(row.hostId, isNull);
     expect(row.hasSummary, isTrue);
     expect(row.recordingCount, 2);
     expect(row.startTime, isNull);
@@ -133,7 +163,48 @@ void main() {
         'start_time': '09:05',
         'end_time': '10:00',
         'timezone': 'UTC',
+        // Always sent: null creates a meeting without a project.
+        'project_id': null,
       });
+    });
+
+    test('create carries the project and invitees', () {
+      final json = CreateMeetingRequest(
+        title: 'x',
+        date: DateTime(2026, 3, 4),
+        projectId: 'p1',
+        participantIds: const ['u2', 'u3'],
+        cohostIds: const ['u2'],
+      ).toJson();
+      expect(json['project_id'], 'p1');
+      expect(json['participant_ids'], ['u2', 'u3']);
+      expect(json['cohost_ids'], ['u2']);
+    });
+
+    test('update moves or detaches only when asked', () {
+      expect(
+        const UpdateMeetingRequest(title: 't').toJson().containsKey(
+          'project_id',
+        ),
+        isFalse,
+      );
+      expect(
+        const UpdateMeetingRequest(setProject: true).toJson(),
+        {'project_id': null},
+      );
+      expect(
+        const UpdateMeetingRequest(
+          setProject: true,
+          projectId: 'p2',
+          participantIds: ['u1', 'u2'],
+          cohostIds: ['u2'],
+        ).toJson(),
+        {
+          'project_id': 'p2',
+          'participant_ids': ['u1', 'u2'],
+          'cohost_ids': ['u2'],
+        },
+      );
     });
 
     test('create drops an end time without a start time', () {

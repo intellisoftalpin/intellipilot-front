@@ -4,6 +4,28 @@ All notable changes to the IntelliPilot frontend are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to Semantic Versioning.
 
+## [Unreleased]
+
+### Added
+- **Meetings in the main navigation.** A top-level Meetings page shows the
+  meetings you are invited to across all projects, with "My meetings / All I
+  can see" and a project filter (any project, no project, one project). The
+  project's own Meetings tab stays and shows only that project's meetings.
+- **Meetings without a project.** The project is optional when creating a
+  meeting; without one, any user can be invited (searched by name). Invitees
+  can be made co-hosts. Moving a meeting to another project, or out of one,
+  asks for confirmation because its issue, epic and customer links go.
+- Edit and delete follow the server's `can_modify` / `can_delete`, so
+  invitees see a meeting read-only.
+
+### Changed
+- **Calendar redesign.** A full-height month grid that always starts on
+  Monday, with ISO week numbers, bordered day cells listing each day's
+  meetings (time, title, project colour, "+N more"), a ring on today, tinted
+  weekends and a nicer day panel. Narrow screens fall back to compact cells.
+- The meetings feature talks to the project-independent `/api/v1/meetings`
+  routes (backend with V031 required).
+
 ## [0.7.18] - 2026-10-28
 
 ### Fixed

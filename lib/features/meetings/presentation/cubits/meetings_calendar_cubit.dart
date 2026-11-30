@@ -23,6 +23,8 @@ class MeetingsCalendarState {
     this.meetings = const [],
     this.counts = const {},
     this.failure,
+    this.scope = MeetingScope.invited,
+    this.projectFilter,
   });
 
   /// First day of the displayed month.
@@ -37,6 +39,13 @@ class MeetingsCalendarState {
   /// Meetings per day for the displayed range.
   final Map<DateTime, int> counts;
   final AppFailure? failure;
+
+  /// Global calendar only: whose meetings are listed.
+  final MeetingScope scope;
+
+  /// Global calendar only: null for every project, a project id, or
+  /// [kNoProjectFilter] for meetings without a project.
+  final String? projectFilter;
 
   int countOn(DateTime day) => counts[_dayOf(day)] ?? 0;
 
@@ -55,6 +64,9 @@ class MeetingsCalendarState {
     Map<DateTime, int>? counts,
     AppFailure? failure,
     bool clearFailure = false,
+    MeetingScope? scope,
+    String? projectFilter,
+    bool clearProjectFilter = false,
   }) => MeetingsCalendarState(
     month: month ?? this.month,
     selectedDay: selectedDay ?? this.selectedDay,
@@ -62,23 +74,33 @@ class MeetingsCalendarState {
     meetings: meetings ?? this.meetings,
     counts: counts ?? this.counts,
     failure: clearFailure ? null : (failure ?? this.failure),
+    scope: scope ?? this.scope,
+    projectFilter: clearProjectFilter
+        ? null
+        : (projectFilter ?? this.projectFilter),
   );
 }
 
-/// Drives the meetings dashboard. Loads a month at a time — the month plus a
+/// Drives a meetings calendar. Loads a month at a time — the month plus a
 /// week either side, which covers every day a six-week grid can show whatever
-/// the week start — and reloads on live meeting events.
+/// the week start.
+///
+/// With a [projectId] it is a project's calendar: every meeting of that
+/// project the user may see, reloaded on the project's live meeting events.
+/// Without one it is the global calendar, filtered by [MeetingsCalendarState
+/// .scope] and [MeetingsCalendarState.projectFilter].
 class MeetingsCalendarCubit extends Cubit<MeetingsCalendarState> {
   MeetingsCalendarCubit({
     required MeetingsRepository repo,
-    required this.projectId,
+    this.projectId,
     ProjectEventsService? events,
     DateTime Function()? now,
     DateTime? initialDay,
   }) : _repo = repo,
        _now = now ?? DateTime.now,
        super(_initial(initialDay ?? (now ?? DateTime.now)())) {
-    _sub = events?.watch(projectId).listen(_onEvent);
+    final pid = projectId;
+    if (pid != null) _sub = events?.watch(pid).listen(_onEvent);
   }
 
   static MeetingsCalendarState _initial(DateTime day) {
@@ -90,7 +112,9 @@ class MeetingsCalendarCubit extends Cubit<MeetingsCalendarState> {
   }
 
   final MeetingsRepository _repo;
-  final String projectId;
+
+  /// Set for a project's calendar; null for the global one.
+  final String? projectId;
   final DateTime Function() _now;
   StreamSubscription<LiveEvent>? _sub;
   Timer? _debounce;
@@ -111,7 +135,20 @@ class MeetingsCalendarCubit extends Cubit<MeetingsCalendarState> {
     final month = state.month;
     emit(state.copyWith(loading: true));
     final (from, to) = rangeFor(month);
-    final res = await _repo.listRange(projectId, from: from, to: to);
+    final pid = projectId;
+    final res = pid != null
+        ? await _repo.listRange(
+            from: from,
+            to: to,
+            scope: MeetingScope.visible,
+            projectId: pid,
+          )
+        : await _repo.listRange(
+            from: from,
+            to: to,
+            scope: state.scope,
+            projectId: state.projectFilter,
+          );
     // A later month switch owns the state now.
     if (isClosed || seq != _seq) return;
     final failure = res.failureOrNull;
@@ -152,6 +189,25 @@ class MeetingsCalendarCubit extends Cubit<MeetingsCalendarState> {
   }
 
   Future<void> today() => selectDay(_now());
+
+  /// Global calendar: switch between invited-only and everything visible.
+  Future<void> setScope(MeetingScope scope) async {
+    if (scope == state.scope) return;
+    emit(state.copyWith(scope: scope));
+    await load();
+  }
+
+  /// Global calendar: null for all projects, a project id, or
+  /// [kNoProjectFilter].
+  Future<void> setProjectFilter(String? filter) async {
+    if (filter == state.projectFilter) return;
+    emit(
+      filter == null
+          ? state.copyWith(clearProjectFilter: true)
+          : state.copyWith(projectFilter: filter),
+    );
+    await load();
+  }
 
   void _onEvent(LiveEvent e) {
     final ev = e.payload['event'];

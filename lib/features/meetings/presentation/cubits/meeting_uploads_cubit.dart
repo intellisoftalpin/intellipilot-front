@@ -58,14 +58,12 @@ class MeetingUpload {
 class MeetingUploadsCubit extends Cubit<List<MeetingUpload>> {
   MeetingUploadsCubit({
     required MeetingsRepository repo,
-    required this.projectId,
     required this.meetingId,
     this.onUploaded,
   }) : _repo = repo,
        super(const []);
 
   final MeetingsRepository _repo;
-  final String projectId;
   final String meetingId;
 
   /// Called after each successful upload (the page refetches the meeting).
@@ -101,7 +99,6 @@ class MeetingUploadsCubit extends Cubit<List<MeetingUpload>> {
       MeetingUpload(id: id, name: file.name, kind: kind, total: file.sizeBytes),
     ]);
     final res = await _repo.uploadArtifact(
-      projectId,
       meetingId,
       file: file,
       kind: kind,

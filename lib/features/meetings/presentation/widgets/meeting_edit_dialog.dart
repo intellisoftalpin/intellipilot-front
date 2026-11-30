@@ -1,8 +1,26 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:intellipilot/app/di/injection.dart';
 import 'package:intellipilot/core/datetime/timezones.dart';
+import 'package:intellipilot/core/models/user_ref.dart';
+import 'package:intellipilot/core/widgets/user_avatar.dart';
 import 'package:intellipilot/features/meetings/data/dtos/meeting_dtos.dart';
+import 'package:intellipilot/features/meetings/domain/meetings_repository.dart';
 import 'package:intellipilot/features/meetings/presentation/meeting_format.dart';
+import 'package:intellipilot/features/meetings/presentation/widgets/invitee_picker.dart';
+import 'package:intellipilot/features/projects/data/dtos/project_dtos.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+
+/// A user known only by id — until the lookup answers, or when it can't
+/// (an inactive account).
+UserRef _placeholderUser(String id) => UserRef(
+  id: id,
+  username: '',
+  fullName: '',
+  email: '',
+  card: const UserCard(),
+);
 
 /// What the meeting details dialog produced.
 class MeetingFormValue {
@@ -14,6 +32,11 @@ class MeetingFormValue {
     this.endTime,
     this.location = '',
     this.description = '',
+    this.projectId,
+    this.projectChanged = false,
+    this.hostId,
+    this.inviteeIds = const [],
+    this.cohostIds = const [],
   });
 
   final String title;
@@ -24,6 +47,19 @@ class MeetingFormValue {
   final String location;
   final String description;
 
+  /// Null for a meeting without a project.
+  final String? projectId;
+
+  /// Editing only: the project differs from the meeting's current one.
+  final bool projectChanged;
+
+  /// Editing only: the meeting's host, kept among the participants.
+  final String? hostId;
+
+  /// Everyone invited besides the host.
+  final List<String> inviteeIds;
+  final List<String> cohostIds;
+
   CreateMeetingRequest toCreate() => CreateMeetingRequest(
     title: title,
     date: date,
@@ -32,6 +68,9 @@ class MeetingFormValue {
     timezone: timezone,
     location: location,
     description: description,
+    projectId: projectId,
+    participantIds: inviteeIds,
+    cohostIds: cohostIds,
   );
 
   /// Sends every field, so emptied ones are cleared on the server too.
@@ -44,21 +83,35 @@ class MeetingFormValue {
     timezone: timezone,
     location: location,
     description: description,
+    setProject: projectChanged,
+    projectId: projectId,
+    participantIds: [?hostId, ...inviteeIds],
+    cohostIds: cohostIds,
   );
 }
 
 /// Opens the create (when [initial] is null) or edit dialog.
+///
+/// [projects] are the ones offered in the project picker; [initialProjectId]
+/// preselects one for a new meeting. [me] is shown as the host of a new
+/// meeting (the server makes the creator its host).
 Future<MeetingFormValue?> showMeetingEditDialog(
   BuildContext context, {
   required DateTime initialDate,
   required String defaultTimezone,
   Meeting? initial,
+  List<Project> projects = const [],
+  String? initialProjectId,
+  UserRef? me,
 }) => showDialog<MeetingFormValue>(
   context: context,
   builder: (_) => MeetingEditDialog(
     initialDate: initialDate,
     defaultTimezone: defaultTimezone,
     initial: initial,
+    projects: projects,
+    initialProjectId: initialProjectId,
+    me: me,
   ),
 );
 
@@ -67,12 +120,18 @@ class MeetingEditDialog extends StatefulWidget {
     required this.initialDate,
     required this.defaultTimezone,
     this.initial,
+    this.projects = const [],
+    this.initialProjectId,
+    this.me,
     super.key,
   });
 
   final DateTime initialDate;
   final String defaultTimezone;
   final Meeting? initial;
+  final List<Project> projects;
+  final String? initialProjectId;
+  final UserRef? me;
 
   @override
   State<MeetingEditDialog> createState() => _MeetingEditDialogState();
@@ -88,10 +147,29 @@ class _MeetingEditDialogState extends State<MeetingEditDialog> {
   late String _timezone;
   MeetingFormError? _error;
 
+  /// `null` = no project.
+  String? _projectId;
+  UserRef? _host;
+  List<UserRef> _invitees = [];
+  final Set<String> _cohosts = {};
+
   @override
   void initState() {
     super.initState();
     final m = widget.initial;
+    _projectId = m == null ? widget.initialProjectId : m.projectId;
+    if (m == null) {
+      _host = widget.me;
+    } else {
+      final hostId = m.hostId;
+      _host = hostId == null ? null : _placeholderUser(hostId);
+      _invitees = [
+        for (final id in m.participantIds)
+          if (id != hostId) _placeholderUser(id),
+      ];
+      _cohosts.addAll(m.cohostIds.where((id) => id != hostId));
+      unawaited(_resolveNames(m.participantIds));
+    }
     _title = TextEditingController(text: m?.title ?? '');
     _location = TextEditingController(text: m?.location ?? '');
     _description = TextEditingController(text: m?.description ?? '');
@@ -99,6 +177,34 @@ class _MeetingEditDialogState extends State<MeetingEditDialog> {
     _start = m?.startTime;
     _end = m?.endTime;
     _timezone = m?.timezone ?? widget.defaultTimezone;
+  }
+
+  /// Swap the id-only placeholders for real names and avatars.
+  Future<void> _resolveNames(List<String> ids) async {
+    if (ids.isEmpty || !getIt.isRegistered<MeetingsRepository>()) return;
+    final res = await getIt<MeetingsRepository>().usersByIds(ids);
+    final users = {for (final u in res.valueOrNull ?? <UserRef>[]) u.id: u};
+    if (!mounted || users.isEmpty) return;
+    setState(() {
+      final host = _host;
+      if (host != null) _host = users[host.id] ?? host;
+      _invitees = [for (final u in _invitees) users[u.id] ?? u];
+    });
+  }
+
+  Future<void> _addInvitee() async {
+    final picked = await showInviteePicker(
+      context,
+      projectId: _projectId,
+      exclude: {?_host?.id, for (final u in _invitees) u.id},
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _invitees = [..._invitees, picked]);
+  }
+
+  bool get _projectChanged {
+    final m = widget.initial;
+    return m != null && m.projectId != _projectId;
   }
 
   @override
@@ -132,7 +238,7 @@ class _MeetingEditDialogState extends State<MeetingEditDialog> {
     return picked == null ? null : MeetingTime(picked.hour, picked.minute);
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final error = validateMeetingForm(
       title: _title.text,
       date: _date,
@@ -143,6 +249,29 @@ class _MeetingEditDialogState extends State<MeetingEditDialog> {
       setState(() => _error = error);
       return;
     }
+    if (_projectChanged) {
+      final t = AppLocalizations.of(context);
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(t.meetingMoveTitle),
+          content: Text(t.meetingMoveConfirm),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(t.actionCancel),
+            ),
+            FilledButton(
+              key: const Key('meeting-move-confirm'),
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text(t.meetingMoveAction),
+            ),
+          ],
+        ),
+      );
+      if (!(ok ?? false) || !mounted) return;
+    }
+    final inviteeIds = [for (final u in _invitees) u.id];
     Navigator.of(context).pop(
       MeetingFormValue(
         title: _title.text.trim(),
@@ -152,7 +281,105 @@ class _MeetingEditDialogState extends State<MeetingEditDialog> {
         timezone: _timezone,
         location: _location.text.trim(),
         description: _description.text,
+        projectId: _projectId,
+        projectChanged: _projectChanged,
+        hostId: widget.initial?.hostId,
+        inviteeIds: inviteeIds,
+        cohostIds: [
+          for (final id in inviteeIds)
+            if (_cohosts.contains(id)) id,
+        ],
       ),
+    );
+  }
+
+  Widget _projectPicker(AppLocalizations t) {
+    // The meeting's own project stays selectable even when the viewer's
+    // project list doesn't carry it.
+    final known = {for (final p in widget.projects) p.id: p};
+    final current = _projectId;
+    return DropdownMenu<String>(
+      key: const Key('meeting-project'),
+      initialSelection: current ?? '',
+      label: Text(t.meetingFieldProject),
+      expandedInsets: EdgeInsets.zero,
+      enableFilter: true,
+      requestFocusOnTap: true,
+      menuHeight: 320,
+      leadingIcon: const Icon(Icons.folder_outlined),
+      dropdownMenuEntries: [
+        DropdownMenuEntry<String>(value: '', label: t.meetingNoProject),
+        if (current != null && !known.containsKey(current))
+          DropdownMenuEntry<String>(value: current, label: '…'),
+        for (final p in widget.projects)
+          DropdownMenuEntry<String>(value: p.id, label: p.name),
+      ],
+      onSelected: (v) =>
+          setState(() => _projectId = (v ?? '').isEmpty ? null : v),
+    );
+  }
+
+  Widget _inviteeSection(AppLocalizations t) {
+    final theme = Theme.of(context);
+    final host = _host;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Text(
+              t.meetingInvitees,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const Spacer(),
+            TextButton.icon(
+              key: const Key('meeting-invite-add'),
+              onPressed: () => unawaited(_addInvitee()),
+              icon: const Icon(Icons.person_add_alt, size: 18),
+              label: Text(t.meetingInviteAdd),
+            ),
+          ],
+        ),
+        if (host != null)
+          _InviteeRow(
+            user: host,
+            isYou: widget.me?.id == host.id,
+            trailing: _RolePill(label: t.meetingHost, strong: true),
+          ),
+        for (final u in _invitees)
+          _InviteeRow(
+            key: ValueKey('invitee-${u.id}'),
+            user: u,
+            isYou: widget.me?.id == u.id,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                FilterChip(
+                  key: Key('meeting-cohost-${u.id}'),
+                  label: Text(t.meetingCohost),
+                  selected: _cohosts.contains(u.id),
+                  visualDensity: VisualDensity.compact,
+                  onSelected: (v) => setState(
+                    () => v ? _cohosts.add(u.id) : _cohosts.remove(u.id),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close, size: 18),
+                  tooltip: t.actionRemove,
+                  onPressed: () => setState(() {
+                    _invitees = [
+                      for (final x in _invitees)
+                        if (x.id != u.id) x,
+                    ];
+                    _cohosts.remove(u.id);
+                  }),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 
@@ -172,13 +399,15 @@ class _MeetingEditDialogState extends State<MeetingEditDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              _projectPicker(t),
+              const SizedBox(height: 12),
               TextField(
                 key: const Key('meeting-title'),
                 controller: _title,
                 autofocus: widget.initial == null,
                 maxLength: 300,
                 decoration: InputDecoration(labelText: t.meetingFieldTitle),
-                onSubmitted: (_) => _submit(),
+                onSubmitted: (_) => unawaited(_submit()),
               ),
               const SizedBox(height: 8),
               _PickerField(
@@ -276,6 +505,8 @@ class _MeetingEditDialogState extends State<MeetingEditDialog> {
                   alignLabelWithHint: true,
                 ),
               ),
+              const SizedBox(height: 12),
+              _inviteeSection(t),
               if (_error != null) ...[
                 const SizedBox(height: 12),
                 Text(
@@ -295,7 +526,7 @@ class _MeetingEditDialogState extends State<MeetingEditDialog> {
         ),
         FilledButton(
           key: const Key('meeting-submit'),
-          onPressed: _submit,
+          onPressed: () => unawaited(_submit()),
           child: Text(widget.initial == null ? t.actionCreate : t.actionSave),
         ),
       ],
@@ -341,6 +572,69 @@ class _PickerField extends StatelessWidget {
         ),
         isEmpty: value == null,
         child: Text(value ?? ''),
+      ),
+    );
+  }
+}
+
+class _InviteeRow extends StatelessWidget {
+  const _InviteeRow({
+    required this.user,
+    required this.isYou,
+    required this.trailing,
+    super.key,
+  });
+
+  final UserRef user;
+  final bool isYou;
+  final Widget trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final name = user.displayName;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          UserAvatar(user: user, size: 28, enableHover: false),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              isYou ? '$name (${t.meetingYou})' : name,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          trailing,
+        ],
+      ),
+    );
+  }
+}
+
+class _RolePill extends StatelessWidget {
+  const _RolePill({required this.label, this.strong = false});
+  final String label;
+  final bool strong;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.only(right: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: strong ? scheme.primaryContainer : scheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: strong
+              ? scheme.onPrimaryContainer
+              : scheme.onSecondaryContainer,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }

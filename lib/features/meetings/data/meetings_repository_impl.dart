@@ -10,6 +10,7 @@ import 'package:intellipilot/core/error/failure_mapper.dart';
 import 'package:intellipilot/core/error/problem.dart';
 import 'package:intellipilot/core/io/file_picker.dart';
 import 'package:intellipilot/core/io/large_upload.dart';
+import 'package:intellipilot/core/models/user_ref.dart';
 import 'package:intellipilot/core/network/api_client.dart';
 import 'package:intellipilot/core/network/interceptors/auth_interceptor.dart';
 import 'package:intellipilot/core/result/result.dart';
@@ -17,7 +18,12 @@ import 'package:intellipilot/features/activity/data/dtos/activity_dtos.dart';
 import 'package:intellipilot/features/meetings/data/dtos/meeting_dtos.dart';
 import 'package:intellipilot/features/meetings/domain/meetings_repository.dart';
 
-const _base = '/api/v1/projects';
+/// Project-scoped routes — still used for an issue's / epic's meetings.
+const _projects = '/api/v1/projects';
+
+/// Every meeting, with or without a project, lives here.
+const _meetings = '/api/v1/meetings';
+const _users = '/api/v1/users/lookup';
 
 class MeetingsRepositoryImpl implements MeetingsRepository {
   MeetingsRepositoryImpl(
@@ -31,8 +37,7 @@ class MeetingsRepositoryImpl implements MeetingsRepository {
   final AccessTokenProvider _tokenProvider;
   final LargeUploader _uploader;
 
-  String _meeting(String projectId, String meetingId) =>
-      '$_base/$projectId/meetings/$meetingId';
+  String _meeting(String meetingId) => '$_meetings/$meetingId';
 
   Result<Meeting, AppFailure> _meetingOf(Response<dynamic> r) =>
       Ok(Meeting.fromJson(r.data as Map<String, dynamic>));
@@ -62,14 +67,20 @@ class MeetingsRepositoryImpl implements MeetingsRepository {
   }
 
   @override
-  Future<Result<MeetingRange, AppFailure>> listRange(
-    String projectId, {
+  Future<Result<MeetingRange, AppFailure>> listRange({
     required DateTime from,
     required DateTime to,
+    MeetingScope scope = MeetingScope.invited,
+    String? projectId,
   }) async {
     final res = await _api.get(
-      '$_base/$projectId/meetings',
-      query: {'from': formatMeetingDate(from), 'to': formatMeetingDate(to)},
+      _meetings,
+      query: {
+        'from': formatMeetingDate(from),
+        'to': formatMeetingDate(to),
+        'scope': scope.wire,
+        'project_id': ?projectId,
+      },
     );
     return res.when(
       ok: (r) => Ok(MeetingRange.fromJson(r.data as Map<String, dynamic>)),
@@ -78,59 +89,49 @@ class MeetingsRepositoryImpl implements MeetingsRepository {
   }
 
   @override
-  Future<Result<Meeting, AppFailure>> get(String projectId, String meetingId) =>
-      _send(() => _api.dio.get<dynamic>(_meeting(projectId, meetingId)));
+  Future<Result<Meeting, AppFailure>> get(String meetingId) =>
+      _send(() => _api.dio.get<dynamic>(_meeting(meetingId)));
 
   @override
-  Future<Result<Meeting, AppFailure>> create(
-    String projectId,
-    CreateMeetingRequest body,
-  ) => _send(
-    () => _api.dio.post<dynamic>(
-      '$_base/$projectId/meetings',
-      data: body.toJson(),
-    ),
-  );
+  Future<Result<Meeting, AppFailure>> create(CreateMeetingRequest body) =>
+      _send(() => _api.dio.post<dynamic>(_meetings, data: body.toJson()));
 
   @override
   Future<Result<Meeting, AppFailure>> update(
-    String projectId,
     String meetingId, {
     required UpdateMeetingRequest body,
     required String etag,
   }) => _send(
     () => _api.dio.patch<dynamic>(
-      _meeting(projectId, meetingId),
+      _meeting(meetingId),
       data: body.toJson(),
       options: Options(headers: {'If-Match': etag}),
     ),
   );
 
   @override
-  Future<Result<Unit, AppFailure>> delete(String projectId, String meetingId) =>
-      _sendUnit(() => _api.dio.delete<dynamic>(_meeting(projectId, meetingId)));
+  Future<Result<Unit, AppFailure>> delete(String meetingId) =>
+      _sendUnit(() => _api.dio.delete<dynamic>(_meeting(meetingId)));
 
   @override
   Future<Result<Meeting, AppFailure>> link(
-    String projectId,
     String meetingId,
     MeetingLinkKind kind,
     String targetId,
   ) => _send(
     () => _api.dio.post<dynamic>(
-      '${_meeting(projectId, meetingId)}/links/${kind.wire}/$targetId',
+      '${_meeting(meetingId)}/links/${kind.wire}/$targetId',
     ),
   );
 
   @override
   Future<Result<Meeting, AppFailure>> unlink(
-    String projectId,
     String meetingId,
     MeetingLinkKind kind,
     String targetId,
   ) => _send(
     () => _api.dio.delete<dynamic>(
-      '${_meeting(projectId, meetingId)}/links/${kind.wire}/$targetId',
+      '${_meeting(meetingId)}/links/${kind.wire}/$targetId',
     ),
   );
 
@@ -143,7 +144,6 @@ class MeetingsRepositoryImpl implements MeetingsRepository {
 
   @override
   Future<Result<Attachment, AppFailure>> uploadArtifact(
-    String projectId,
     String meetingId, {
     required PickedUpload file,
     required ArtifactKind kind,
@@ -153,13 +153,13 @@ class MeetingsRepositoryImpl implements MeetingsRepository {
     // A cheap authenticated read first: it goes through Dio, so an expired
     // access token is refreshed here. The upload itself bypasses Dio (see
     // [LargeUploader]) and would otherwise fail a long transfer on a 401.
-    final probe = await get(projectId, meetingId);
+    final probe = await get(meetingId);
     final probeFailure = probe.failureOrNull;
     if (probeFailure != null) return Err(probeFailure);
 
     final token = _tokenProvider();
     final url =
-        '${_api.baseUrl}${_meeting(projectId, meetingId)}'
+        '${_api.baseUrl}${_meeting(meetingId)}'
         '/artifacts?kind=${kind.wire}';
     try {
       final res = await _uploader.send(
@@ -189,24 +189,22 @@ class MeetingsRepositoryImpl implements MeetingsRepository {
 
   @override
   Future<Result<Unit, AppFailure>> deleteArtifact(
-    String projectId,
     String meetingId,
     String attachmentId,
   ) => _sendUnit(
     () => _api.dio.delete<dynamic>(
-      '${_meeting(projectId, meetingId)}/artifacts/$attachmentId',
+      '${_meeting(meetingId)}/artifacts/$attachmentId',
     ),
   );
 
   @override
   Future<Result<Meeting, AppFailure>> importText(
-    String projectId,
     String meetingId, {
     required MeetingTextTarget target,
     required PickedFile file,
   }) => _send(
     () => _api.dio.post<dynamic>(
-      '${_meeting(projectId, meetingId)}/${target.wire}/import',
+      '${_meeting(meetingId)}/${target.wire}/import',
       data: FormData.fromMap({
         'file': MultipartFile.fromBytes(file.bytes, filename: file.name),
       }),
@@ -216,10 +214,12 @@ class MeetingsRepositoryImpl implements MeetingsRepository {
 
   @override
   Future<Result<SignedDownload, AppFailure>> signUrl(
-    String projectId,
+    String meetingId,
     String attachmentId,
   ) async {
-    final res = await _api.get('$_base/$projectId/attachments/$attachmentId');
+    final res = await _api.get(
+      '${_meeting(meetingId)}/artifacts/$attachmentId/url',
+    );
     return res.when(
       ok: (r) => Ok(SignedDownload.fromJson(r.data as Map<String, dynamic>)),
       err: Err.new,
@@ -247,13 +247,42 @@ class MeetingsRepositoryImpl implements MeetingsRepository {
   Future<Result<List<MeetingListItem>, AppFailure>> forIssue(
     String projectId,
     String issueId,
-  ) => _linked('$_base/$projectId/issues/$issueId/meetings');
+  ) => _linked('$_projects/$projectId/issues/$issueId/meetings');
 
   @override
   Future<Result<List<MeetingListItem>, AppFailure>> forEpic(
     String projectId,
     String epicId,
-  ) => _linked('$_base/$projectId/epics/$epicId/meetings');
+  ) => _linked('$_projects/$projectId/epics/$epicId/meetings');
+
+  Future<Result<List<UserRef>, AppFailure>> _lookup(
+    Map<String, dynamic> query,
+  ) async {
+    final res = await _api.get(_users, query: query);
+    return res.when(
+      ok: (r) {
+        final raw =
+            (r.data as Map<String, dynamic>)['users'] as List<dynamic>? ??
+            const [];
+        return Ok(
+          raw.map((e) => UserRef.fromJson(e as Map<String, dynamic>)).toList(),
+        );
+      },
+      err: Err.new,
+    );
+  }
+
+  @override
+  Future<Result<List<UserRef>, AppFailure>> searchUsers(
+    String query, {
+    int limit = 20,
+  }) => _lookup({'q': query, 'limit': '$limit'});
+
+  @override
+  Future<Result<List<UserRef>, AppFailure>> usersByIds(List<String> ids) {
+    if (ids.isEmpty) return Future.value(const Ok([]));
+    return _lookup({'ids': ids.join(',')});
+  }
 }
 
 /// Classify a raw HTTP answer the way [mapDioExceptionToFailure] classifies a

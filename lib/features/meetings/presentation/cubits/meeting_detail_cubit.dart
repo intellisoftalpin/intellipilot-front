@@ -45,18 +45,28 @@ final class MeetingDetailLoaded extends MeetingDetailState {
 class MeetingDetailCubit extends Cubit<MeetingDetailState> {
   MeetingDetailCubit({
     required MeetingsRepository repo,
-    required this.projectId,
     required this.meetingId,
     ProjectEventsService? events,
   }) : _repo = repo,
-       super(const MeetingDetailLoading()) {
-    _sub = events?.watch(projectId).listen(_onEvent);
-  }
+       _events = events,
+       super(const MeetingDetailLoading());
 
   final MeetingsRepository _repo;
-  final String projectId;
   final String meetingId;
+  final ProjectEventsService? _events;
+
+  /// The project's live feed, once the meeting is known to have a project.
+  /// Meetings without one have no live feed yet; they refresh on navigation.
   StreamSubscription<LiveEvent>? _sub;
+  String? _watchedProject;
+
+  void _watch(String? projectId) {
+    if (projectId == _watchedProject) return;
+    unawaited(_sub?.cancel());
+    _sub = null;
+    _watchedProject = projectId;
+    if (projectId != null) _sub = _events?.watch(projectId).listen(_onEvent);
+  }
 
   Meeting? get meeting => switch (state) {
     MeetingDetailLoaded(:final meeting) => meeting,
@@ -65,10 +75,13 @@ class MeetingDetailCubit extends Cubit<MeetingDetailState> {
 
   Future<void> load({bool quiet = false}) async {
     if (!quiet) emit(const MeetingDetailLoading());
-    final res = await _repo.get(projectId, meetingId);
+    final res = await _repo.get(meetingId);
     if (isClosed) return;
     res.when(
-      ok: (m) => emit(MeetingDetailLoaded(m)),
+      ok: (m) {
+        _watch(m.projectId);
+        emit(MeetingDetailLoaded(m));
+      },
       err: (f) {
         if (f is NotFoundFailure && quiet) {
           emit(const MeetingDetailDeleted());
@@ -88,7 +101,9 @@ class MeetingDetailCubit extends Cubit<MeetingDetailState> {
     if (isClosed) return null;
     final failure = res.failureOrNull;
     if (failure == null) {
-      emit(MeetingDetailLoaded(res.valueOrNull!));
+      final m = res.valueOrNull!;
+      _watch(m.projectId);
+      emit(MeetingDetailLoaded(m));
       return null;
     }
     if (failure is ConflictFailure) {
@@ -107,7 +122,6 @@ class MeetingDetailCubit extends Cubit<MeetingDetailState> {
     if (current == null) return Future.value(const UnknownFailure());
     return _write(
       () => _repo.update(
-        projectId,
         meetingId,
         body: body,
         etag: current.etag,
@@ -122,15 +136,14 @@ class MeetingDetailCubit extends Cubit<MeetingDetailState> {
       update(UpdateMeetingRequest(transcript: text));
 
   Future<AppFailure?> link(MeetingLinkKind kind, String targetId) =>
-      _write(() => _repo.link(projectId, meetingId, kind, targetId));
+      _write(() => _repo.link(meetingId, kind, targetId));
 
   Future<AppFailure?> unlink(MeetingLinkKind kind, String targetId) =>
-      _write(() => _repo.unlink(projectId, meetingId, kind, targetId));
+      _write(() => _repo.unlink(meetingId, kind, targetId));
 
   Future<AppFailure?> importText(MeetingTextTarget target, PickedFile file) =>
       _write(
         () => _repo.importText(
-          projectId,
           meetingId,
           target: target,
           file: file,
@@ -138,7 +151,7 @@ class MeetingDetailCubit extends Cubit<MeetingDetailState> {
       );
 
   Future<AppFailure?> deleteArtifact(String attachmentId) async {
-    final res = await _repo.deleteArtifact(projectId, meetingId, attachmentId);
+    final res = await _repo.deleteArtifact(meetingId, attachmentId);
     final failure = res.failureOrNull;
     if (failure == null) await load(quiet: true);
     return failure;
@@ -146,14 +159,14 @@ class MeetingDetailCubit extends Cubit<MeetingDetailState> {
 
   /// Deletes the whole meeting (and its files).
   Future<AppFailure?> deleteMeeting() async {
-    final res = await _repo.delete(projectId, meetingId);
+    final res = await _repo.delete(meetingId);
     final failure = res.failureOrNull;
     if (failure == null && !isClosed) emit(const MeetingDetailDeleted());
     return failure;
   }
 
   Future<SignedDownload?> sign(String attachmentId) async =>
-      (await _repo.signUrl(projectId, attachmentId)).valueOrNull;
+      (await _repo.signUrl(meetingId, attachmentId)).valueOrNull;
 
   /// A file finished uploading: pick up the new artifact list.
   Future<void> artifactAdded() => load(quiet: true);

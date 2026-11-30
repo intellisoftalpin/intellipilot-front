@@ -105,6 +105,55 @@ void main() {
       await c.close();
     });
 
+    test('a project calendar asks for every visible meeting of it', () async {
+      final c = build();
+      await c.load();
+      expect(repo.rangeFilters.single, (MeetingScope.visible, 'p1'));
+      await c.close();
+    });
+
+    test('the global calendar starts on my meetings, then filters', () async {
+      final c = MeetingsCalendarCubit(
+        repo: repo,
+        now: () => DateTime(2026, 9, 22),
+      );
+      await c.load();
+      expect(repo.rangeFilters.last, (MeetingScope.invited, null));
+
+      await c.setScope(MeetingScope.visible);
+      expect(c.state.scope, MeetingScope.visible);
+      expect(repo.rangeFilters.last, (MeetingScope.visible, null));
+
+      await c.setProjectFilter(kNoProjectFilter);
+      expect(repo.rangeFilters.last, (MeetingScope.visible, kNoProjectFilter));
+
+      await c.setProjectFilter(null);
+      expect(c.state.projectFilter, isNull);
+      expect(repo.rangeFilters.last, (MeetingScope.visible, null));
+
+      // Re-selecting the same filter does not refetch.
+      final calls = repo.rangeCalls.length;
+      await c.setScope(MeetingScope.visible);
+      expect(repo.rangeCalls, hasLength(calls));
+      await c.close();
+    });
+
+    test('the global calendar ignores project live events', () async {
+      final events = _Events();
+      final c = MeetingsCalendarCubit(
+        repo: repo,
+        events: events,
+        now: () => DateTime(2026, 9, 22),
+      );
+      await c.load();
+      events.controller.add(
+        const LiveEvent.change({'event': 'meeting.created', 'meeting_id': 'x'}),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      expect(repo.rangeCalls, hasLength(1));
+      await c.close();
+    });
+
     test('a live meeting event reloads; other events do not', () async {
       final events = _Events();
       final c = MeetingsCalendarCubit(
@@ -139,7 +188,6 @@ void main() {
 
     MeetingUploadsCubit build() => MeetingUploadsCubit(
       repo: repo,
-      projectId: 'p1',
       meetingId: 'm1',
       onUploaded: () async => uploadedCalls++,
     );

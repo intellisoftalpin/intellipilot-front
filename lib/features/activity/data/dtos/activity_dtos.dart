@@ -98,7 +98,8 @@ class Attachment {
 
   factory Attachment.fromJson(Map<String, dynamic> json) => Attachment(
     id: json['id'] as String,
-    projectId: json['project_id'] as String,
+    // Null for the files of a meeting without a project.
+    projectId: json['project_id'] as String? ?? '',
     targetType: json['target_type'] as String,
     targetId: json['target_id'] as String,
     uploaderId: json['uploader_id'] as String?,

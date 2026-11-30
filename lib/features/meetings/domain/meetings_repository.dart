@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:intellipilot/core/error/app_failure.dart';
 import 'package:intellipilot/core/io/file_picker.dart';
 import 'package:intellipilot/core/io/large_upload.dart';
+import 'package:intellipilot/core/models/user_ref.dart';
 import 'package:intellipilot/core/result/result.dart';
 import 'package:intellipilot/features/activity/data/dtos/activity_dtos.dart';
 import 'package:intellipilot/features/meetings/data/dtos/meeting_dtos.dart';
@@ -17,40 +18,38 @@ enum MeetingTextTarget {
 
 abstract interface class MeetingsRepository {
   /// Meetings dated [from]..[to] (both inclusive, at most 400 days apart)
-  /// plus a per-day count.
-  Future<Result<MeetingRange, AppFailure>> listRange(
-    String projectId, {
+  /// plus a per-day count, across projects. [projectId] narrows to one
+  /// project, or to meetings without one with [kNoProjectFilter].
+  Future<Result<MeetingRange, AppFailure>> listRange({
     required DateTime from,
     required DateTime to,
+    MeetingScope scope = MeetingScope.invited,
+    String? projectId,
   });
 
-  Future<Result<Meeting, AppFailure>> get(String projectId, String meetingId);
+  Future<Result<Meeting, AppFailure>> get(String meetingId);
 
-  Future<Result<Meeting, AppFailure>> create(
-    String projectId,
-    CreateMeetingRequest body,
-  );
+  /// Creates a meeting — in `body.projectId`, or without a project. The
+  /// signed-in user becomes its host.
+  Future<Result<Meeting, AppFailure>> create(CreateMeetingRequest body);
 
   /// Partial edit under optimistic concurrency: [etag] is the meeting's
   /// current revision token; a stale one fails with a [ConflictFailure].
   Future<Result<Meeting, AppFailure>> update(
-    String projectId,
     String meetingId, {
     required UpdateMeetingRequest body,
     required String etag,
   });
 
-  Future<Result<Unit, AppFailure>> delete(String projectId, String meetingId);
+  Future<Result<Unit, AppFailure>> delete(String meetingId);
 
   Future<Result<Meeting, AppFailure>> link(
-    String projectId,
     String meetingId,
     MeetingLinkKind kind,
     String targetId,
   );
 
   Future<Result<Meeting, AppFailure>> unlink(
-    String projectId,
     String meetingId,
     MeetingLinkKind kind,
     String targetId,
@@ -67,7 +66,6 @@ abstract interface class MeetingsRepository {
   /// bytes sent; cancelling [cancelToken] aborts and yields a
   /// [NetworkFailure] whose cause is an [UploadCancelledException].
   Future<Result<Attachment, AppFailure>> uploadArtifact(
-    String projectId,
     String meetingId, {
     required PickedUpload file,
     required ArtifactKind kind,
@@ -76,7 +74,6 @@ abstract interface class MeetingsRepository {
   });
 
   Future<Result<Unit, AppFailure>> deleteArtifact(
-    String projectId,
     String meetingId,
     String attachmentId,
   );
@@ -84,7 +81,6 @@ abstract interface class MeetingsRepository {
   /// Replaces the transcript or summary with the text of an uploaded
   /// `.txt` / `.md` / `.vtt` / `.srt` file (subtitle timings stripped).
   Future<Result<Meeting, AppFailure>> importText(
-    String projectId,
     String meetingId, {
     required MeetingTextTarget target,
     required PickedFile file,
@@ -92,7 +88,7 @@ abstract interface class MeetingsRepository {
 
   /// Short-lived self-authenticating download URL (6 h for audio/video).
   Future<Result<SignedDownload, AppFailure>> signUrl(
-    String projectId,
+    String meetingId,
     String attachmentId,
   );
 
@@ -107,6 +103,16 @@ abstract interface class MeetingsRepository {
     String projectId,
     String epicId,
   );
+
+  /// Active users matching [query] (name or username), for inviting people
+  /// to a meeting without a project.
+  Future<Result<List<UserRef>, AppFailure>> searchUsers(
+    String query, {
+    int limit = 20,
+  });
+
+  /// The active users among [ids] — names and avatars of invitees.
+  Future<Result<List<UserRef>, AppFailure>> usersByIds(List<String> ids);
 }
 
 /// True when [failure] is the result of the user cancelling an upload.

@@ -5218,5 +5218,116 @@
   "projectsMenuEmpty": "No projects yet",
   "@projectsMenuEmpty": {
     "description": "Projects menu when the user has no project."
+  },
+  "topNavMeetings": "Meetings",
+  "@topNavMeetings": {
+    "description": "Top navigation link to the meetings calendar across projects."
+  },
+  "meetingsScopeMine": "My meetings",
+  "@meetingsScopeMine": {
+    "description": "Calendar filter: meetings the user is invited to."
+  },
+  "meetingsScopeVisible": "All I can see",
+  "@meetingsScopeVisible": {
+    "description": "Calendar filter: every meeting the user may see."
+  },
+  "meetingsFilterAllProjects": "All projects",
+  "@meetingsFilterAllProjects": {
+    "description": "Project filter entry showing meetings of every project."
+  },
+  "meetingNoProject": "No project",
+  "@meetingNoProject": {
+    "description": "A meeting that belongs to no project (filter, picker and chip)."
+  },
+  "meetingFieldProject": "Project",
+  "@meetingFieldProject": {
+    "description": "Label of the optional project picker in the meeting dialog."
+  },
+  "meetingInvitees": "Invitees",
+  "@meetingInvitees": {
+    "description": "Heading of the invitee list in the meeting dialog."
+  },
+  "meetingHost": "Host",
+  "@meetingHost": {
+    "description": "Role label of the meeting's host."
+  },
+  "meetingCohost": "Co-host",
+  "@meetingCohost": {
+    "description": "Role label / toggle for a co-host of the meeting."
+  },
+  "meetingYou": "you",
+  "@meetingYou": {
+    "description": "Marks the signed-in user in the invitee list."
+  },
+  "meetingInviteAdd": "Invite",
+  "@meetingInviteAdd": {
+    "description": "Button that opens the picker to invite a person."
+  },
+  "meetingInviteSearchHint": "Search people by name",
+  "@meetingInviteSearchHint": {
+    "description": "Hint of the person search in the invite picker."
+  },
+  "meetingInviteNoResults": "No people found",
+  "@meetingInviteNoResults": {
+    "description": "Invite picker found nobody."
+  },
+  "meetingMoveTitle": "Change project?",
+  "@meetingMoveTitle": {
+    "description": "Title of the confirmation before moving a meeting to another project."
+  },
+  "meetingMoveConfirm": "Issue, epic and customer links will be removed. Every invitee must be a member of the new project.",
+  "@meetingMoveConfirm": {
+    "description": "Body of the confirmation before moving a meeting to another project."
+  },
+  "meetingMoveAction": "Change project",
+  "@meetingMoveAction": {
+    "description": "Confirm button for moving a meeting to another project."
+  },
+  "meetingErrNotMembers": "Every invitee must be a member of the selected project.",
+  "@meetingErrNotMembers": {
+    "description": "Server refused: an invitee is not a member of the target project."
+  },
+  "meetingErrHostRequired": "The host can't be removed from the meeting.",
+  "@meetingErrHostRequired": {
+    "description": "Server refused removing the host."
+  },
+  "meetingErrInvalidLink": "Some invitees or links don't belong to this project.",
+  "@meetingErrInvalidLink": {
+    "description": "Server refused an invitee or link outside the project."
+  },
+  "meetingsMoreOnDay": "+{count} more",
+  "@meetingsMoreOnDay": {
+    "description": "Calendar cell line when more meetings exist than fit.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meetingsWeekShort": "Wk",
+  "@meetingsWeekShort": {
+    "description": "Header of the calendar's week-number column."
+  },
+  "meetingsWeekNumber": "Week {week}",
+  "@meetingsWeekNumber": {
+    "description": "Tooltip of a calendar week number (ISO week).",
+    "placeholders": {
+      "week": {
+        "type": "int"
+      }
+    }
+  },
+  "meetingParticipantsCount": "{count, plural, =1{1 person} other{{count} people}}",
+  "@meetingParticipantsCount": {
+    "description": "Number of people invited to a meeting.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meetingLinksNeedProject": "Issues, epics and customers can be linked once the meeting belongs to a project.",
+  "@meetingLinksNeedProject": {
+    "description": "Links tab note for a meeting without a project."
   }
 }

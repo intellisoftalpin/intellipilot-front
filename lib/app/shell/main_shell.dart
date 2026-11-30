@@ -352,6 +352,13 @@ class _TopBar extends StatelessWidget implements PreferredSizeWidget {
                                       ),
                                       const SizedBox(width: 4),
                                       _NavLink(
+                                        key: const Key('top-nav-meetings'),
+                                        label: t.topNavMeetings,
+                                        onTap: () =>
+                                            context.go(Routes.meetings),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      _NavLink(
                                         label: t.ttNavTimesheet,
                                         onTap: () =>
                                             context.go(Routes.timesheet),
@@ -492,7 +499,7 @@ class _BrandMark extends StatelessWidget {
 }
 
 class _NavLink extends StatelessWidget {
-  const _NavLink({required this.label, required this.onTap});
+  const _NavLink({required this.label, required this.onTap, super.key});
   final String label;
   final VoidCallback onTap;
 
