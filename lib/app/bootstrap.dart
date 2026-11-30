@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:intellipilot/app/app.dart';
 import 'package:intellipilot/app/di/injection.dart';
 import 'package:intellipilot/app/session/session_bloc.dart';
@@ -13,6 +12,7 @@ import 'package:intellipilot/demo/configure_demo.dart';
 import 'package:intellipilot/features/accounts/domain/account_switcher.dart';
 import 'package:intellipilot/features/compatibility/domain/compatibility_cubit.dart';
 import 'package:logger/logger.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Single entry-point shared by every flavor (`main_dev.dart`, `main_prod.dart`).
 ///

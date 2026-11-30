@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:intellipilot/core/datetime/relative_time.dart';
 import 'package:intellipilot/features/admin/data/dtos/security_dtos.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Account status as a coloured pill: Active / Inactive / Banned.
 ///

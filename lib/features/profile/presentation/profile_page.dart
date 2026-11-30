@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intellipilot/app/di/injection.dart';
 import 'package:intellipilot/app/l10n/locale_cubit.dart';
@@ -11,6 +10,7 @@ import 'package:intellipilot/core/widgets/user_avatar.dart';
 import 'package:intellipilot/features/profile/domain/profile_repository.dart';
 import 'package:intellipilot/features/profile/presentation/cubits/profile_cubit.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Compact curated emoji sets (avatar + mood) — a full keyboard is overkill.
 const _avatarEmojis = [

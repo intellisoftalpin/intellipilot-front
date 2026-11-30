@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Reveals one-time recovery codes. Shown once after enrollment or after
 /// regeneration — the backend never returns them again.

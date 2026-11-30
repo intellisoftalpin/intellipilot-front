@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intellipilot/app/di/injection.dart';
 import 'package:intellipilot/features/meetings/domain/project_access_cache.dart';
@@ -9,6 +8,7 @@ import 'package:intellipilot/features/projects/domain/projects_repository.dart';
 import 'package:intellipilot/features/projects/presentation/cubits/members_cubit.dart';
 import 'package:intellipilot/features/projects/presentation/cubits/project_detail_cubit.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 // A platform superadmin reads every project but changes one only as a member.
 // These widgets let him become one: a card on Settings › Members and a

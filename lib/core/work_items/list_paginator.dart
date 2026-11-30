@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A compact, modern paginator: an "X–Y of N" count, a rows-per-page selector,
 /// and numbered page buttons (with ellipses for large ranges). Stateless — the

@@ -1,9 +1,9 @@
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intellipilot/core/models/user_ref.dart';
 import 'package:intellipilot/core/ui/markdown_text.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Walks the rendered paragraph spans and returns every one that carries a tap
 /// recognizer — i.e. every span the user can actually click.

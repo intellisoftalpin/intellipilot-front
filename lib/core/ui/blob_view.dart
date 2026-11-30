@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intellipilot/core/ui/blob_view_stub.dart'
     if (dart.library.js_interop) 'package:intellipilot/core/ui/blob_view_web.dart'
     as impl;
+import 'package:material_ui/material_ui.dart';
 
 /// Whether the platform can render HTML/PDF bytes inline (web only).
 bool get inlineBlobPreviewSupported => impl.inlineBlobPreviewSupported;

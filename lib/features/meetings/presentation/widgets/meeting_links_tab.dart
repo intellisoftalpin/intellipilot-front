@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intellipilot/app/di/injection.dart';
 import 'package:intellipilot/core/error/app_failure.dart';
@@ -16,6 +15,7 @@ import 'package:intellipilot/features/meetings/presentation/cubits/meeting_detai
 import 'package:intellipilot/features/meetings/presentation/meeting_format.dart';
 import 'package:intellipilot/features/meetings/presentation/widgets/invitee_picker.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Something a meeting can link to, as shown in a chip and in the picker.
 class LinkCandidate {

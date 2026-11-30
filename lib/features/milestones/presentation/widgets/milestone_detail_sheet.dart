@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intellipilot/app/di/injection.dart';
 import 'package:intellipilot/core/ui/detail_sheet_stack.dart';
@@ -17,6 +16,7 @@ import 'package:intellipilot/features/milestones/presentation/widgets/progress_r
 import 'package:intellipilot/features/projects/domain/permission.dart';
 import 'package:intellipilot/features/projects/presentation/cubits/project_detail_cubit.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Outcome of a sidebar session, so the list/gantt underneath knows whether it
 /// has to reload and whether the milestone still exists.

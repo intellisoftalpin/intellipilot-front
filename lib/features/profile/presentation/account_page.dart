@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intellipilot/app/di/injection.dart';
 import 'package:intellipilot/app/l10n/locale_cubit.dart';
@@ -12,6 +11,7 @@ import 'package:intellipilot/features/profile/presentation/cubits/account_deleti
 import 'package:intellipilot/features/profile/presentation/cubits/gdpr_export_cubit.dart';
 import 'package:intellipilot/features/profile/presentation/cubits/profile_cubit.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AccountPage extends StatelessWidget {
   const AccountPage({super.key});

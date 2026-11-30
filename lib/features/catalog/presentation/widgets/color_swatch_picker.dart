@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:intellipilot/features/catalog/data/dtos/catalog_dtos.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A flat grid of colour swatches drawn from [ColorPalette.swatches]. The
 /// surrounding form owns the selection and is notified through [onChanged];

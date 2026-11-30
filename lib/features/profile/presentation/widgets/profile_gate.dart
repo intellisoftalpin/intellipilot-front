@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:intellipilot/app/di/injection.dart';
 import 'package:intellipilot/app/session/session_bloc.dart';
 import 'package:intellipilot/features/profile/data/dtos/profile_dtos.dart';
 import 'package:intellipilot/features/profile/domain/profile_repository.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Loads the signed-in user's profile, then builds [builder] with it — a
 /// spinner until then, an error if it cannot be had.

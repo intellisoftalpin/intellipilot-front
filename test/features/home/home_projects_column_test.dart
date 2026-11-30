@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intellipilot/app/di/injection.dart';
 import 'package:intellipilot/core/error/app_failure.dart';
@@ -9,6 +8,7 @@ import 'package:intellipilot/features/dashboard/domain/dashboard_repository.dart
 import 'package:intellipilot/features/home/presentation/home_page.dart';
 import 'package:intellipilot/features/projects/presentation/widgets/project_avatar.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_auth_repository.dart';
 import '../../helpers/fake_profile_repository.dart';
@@ -62,9 +62,8 @@ void main() {
       authRepository: FakeAuthRepository(),
       profileRepository: FakeProfileRepository(),
     );
-    getIt
-      ..unregister<DashboardRepository>()
-      ..registerSingleton<DashboardRepository>(_FakeDashboard());
+    await getIt.unregister<DashboardRepository>();
+    getIt.registerSingleton<DashboardRepository>(_FakeDashboard());
   });
 
   tearDown(resetDependencies);

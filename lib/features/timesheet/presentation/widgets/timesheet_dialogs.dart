@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:intellipilot/app/di/injection.dart';
 import 'package:intellipilot/core/error/app_failure.dart';
 import 'package:intellipilot/features/projects/data/dtos/project_dtos.dart';
@@ -10,6 +9,7 @@ import 'package:intellipilot/features/timesheet/domain/timesheet_repository.dart
 import 'package:intellipilot/features/timesheet/presentation/cubits/timesheet_cubit.dart';
 import 'package:intellipilot/features/timesheet/presentation/widgets/timesheet_format.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Submit signature for [LogTimeDialog]. Matches `TimesheetCubit.logTime` so
 /// the personal timesheet can pass its cubit method directly, while the

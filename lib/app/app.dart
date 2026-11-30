@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:dynamic_color/dynamic_color.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intellipilot/app/branding/branding_cubit.dart';
 import 'package:intellipilot/app/di/injection.dart';
@@ -15,6 +14,7 @@ import 'package:intellipilot/app/theme/theme_cubit.dart';
 import 'package:intellipilot/app/window/window_chrome.dart';
 import 'package:intellipilot/features/compatibility/presentation/compatibility_gate.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 class IntelliPilotApp extends StatefulWidget {
   const IntelliPilotApp({super.key});

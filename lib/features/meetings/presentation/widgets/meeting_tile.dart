@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:intellipilot/features/meetings/data/dtos/meeting_dtos.dart';
 import 'package:intellipilot/features/meetings/presentation/widgets/meeting_project_chip.dart';
 import 'package:intellipilot/features/projects/data/dtos/project_dtos.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// One meeting in a list: a colored time column, title, project, location,
 /// people and which artefacts it has.

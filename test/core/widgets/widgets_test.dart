@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intellipilot/core/error/app_failure.dart';
 import 'package:intellipilot/core/widgets/app_scaffold.dart';
@@ -6,6 +5,7 @@ import 'package:intellipilot/core/widgets/empty_state.dart';
 import 'package:intellipilot/core/widgets/error_view.dart';
 import 'package:intellipilot/core/widgets/loading_indicator.dart';
 import 'package:intellipilot/core/widgets/primary_button.dart';
+import 'package:material_ui/material_ui.dart';
 
 Widget _wrap(Widget child) => MaterialApp(home: Scaffold(body: child));
 

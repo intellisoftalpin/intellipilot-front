@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intellipilot/app/di/injection.dart';
 import 'package:intellipilot/features/projects/data/dtos/project_dtos.dart';
@@ -10,6 +9,7 @@ import 'package:intellipilot/features/projects/presentation/cubits/projects_list
 import 'package:intellipilot/features/projects/presentation/widgets/create_project_dialog.dart';
 import 'package:intellipilot/features/projects/presentation/widgets/project_card.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Widest the card grid grows; past it the page centers.
 const _maxContentWidth = 1360.0;

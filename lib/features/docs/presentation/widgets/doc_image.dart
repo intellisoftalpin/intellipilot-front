@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intellipilot/core/ui/markdown_text.dart';
 import 'package:intellipilot/features/docs/domain/doc_path.dart';
 import 'package:intellipilot/features/docs/domain/docs_repository.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// An image referenced by a document, fetched through the API.
 ///

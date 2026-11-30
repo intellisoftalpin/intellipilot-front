@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intellipilot/app/app.dart';
 import 'package:intellipilot/app/di/injection.dart';
@@ -7,6 +6,7 @@ import 'package:intellipilot/app/session/session_bloc.dart';
 import 'package:intellipilot/app/theme/theme_cubit.dart';
 import 'package:intellipilot/core/storage/hive_boxes.dart';
 import 'package:intellipilot/features/auth/data/dtos/auth_dtos.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../helpers/fake_auth_repository.dart';
 

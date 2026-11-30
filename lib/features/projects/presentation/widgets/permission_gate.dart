@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intellipilot/features/projects/domain/permission.dart';
 import 'package:intellipilot/features/projects/presentation/cubits/project_detail_cubit.dart';
 import 'package:intellipilot/features/projects/presentation/widgets/request_access_card.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Renders [child] when the current user has [permission] in the
 /// surrounding [ProjectDetailCubit]'s project. Otherwise hides the child

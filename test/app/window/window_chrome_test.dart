@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intellipilot/app/window/desktop_window.dart';
 import 'package:intellipilot/app/window/window_chrome.dart';
+import 'package:material_ui/material_ui.dart';
 
 const _min = WindowButton.minimize;
 const _max = WindowButton.maximize;

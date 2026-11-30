@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intellipilot/app/di/injection.dart';
 import 'package:intellipilot/core/io/url_opener.dart';
@@ -12,6 +11,7 @@ import 'package:intellipilot/features/meetings/presentation/cubits/meeting_uploa
 import 'package:intellipilot/features/meetings/presentation/meeting_format.dart';
 import 'package:intellipilot/features/meetings/presentation/widgets/recording_player.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Resolve a server-relative signed URL against the API base.
 String absoluteSignedUrl(String signedUrl) {

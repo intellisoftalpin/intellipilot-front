@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intellipilot/app/branding/brand_logo.dart';
@@ -25,7 +24,7 @@ import 'package:intellipilot/features/auth/presentation/auth_validators.dart';
 import 'package:intellipilot/features/auth/presentation/cubits/login_cubit.dart';
 import 'package:intellipilot/features/auth/presentation/sso_device_dialog.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
-import 'package:reactive_forms/reactive_forms.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Width at/above which the two-pane "split hero" layout is shown.
 const double _kWideBreakpoint = 840;
@@ -53,7 +52,9 @@ class _LoginView extends StatefulWidget {
 }
 
 class _LoginViewState extends State<_LoginView> {
-  late final FormGroup _form;
+  final _formKey = GlobalKey<FormState>();
+  final _email = TextEditingController();
+  final _password = TextEditingController();
 
   /// Public auth configuration, for the single-sign-on buttons and whether the
   /// password form is offered. Fetched here rather than read from
@@ -72,10 +73,13 @@ class _LoginViewState extends State<_LoginView> {
   void initState() {
     super.initState();
     unawaited(_loadConfig());
-    _form = FormGroup({
-      'email': FormControl<String>(validators: AuthValidators.loginIdentifier),
-      'password': FormControl<String>(validators: AuthValidators.password),
-    });
+  }
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
   }
 
   Future<void> _loadConfig() async {
@@ -114,14 +118,11 @@ class _LoginViewState extends State<_LoginView> {
   }
 
   void _submit() {
-    if (!_form.valid) {
-      _form.markAllAsTouched();
-      return;
-    }
+    if (!(_formKey.currentState?.validate() ?? false)) return;
     unawaited(
       context.read<LoginCubit>().submit(
-        email: _form.control('email').value as String,
-        password: _form.control('password').value as String,
+        email: _email.text,
+        password: _password.text,
       ),
     );
   }
@@ -150,8 +151,9 @@ class _LoginViewState extends State<_LoginView> {
               children: [
                 const Positioned.fill(child: _BlobBackground()),
                 Positioned.fill(
-                  child: ReactiveForm(
-                    formGroup: _form,
+                  child: Form(
+                    key: _formKey,
+                    autovalidateMode: AutovalidateMode.onUnfocus,
                     child: AutofillGroup(
                       child: LayoutBuilder(
                         builder: (context, constraints) {
@@ -378,34 +380,33 @@ class _LoginViewState extends State<_LoginView> {
         // other's element/state by position, cross-binding the two controls.
         _GlowField(
           key: const ValueKey('login-email-field'),
-          child: ReactiveTextField<String>(
-            formControlName: 'email',
+          child: TextFormField(
+            controller: _email,
             autofillHints: const [AutofillHints.username],
             decoration: InputDecoration(
               labelText: t.fieldEmailOrUsername,
               prefixIcon: const Icon(Icons.person_outline),
             ),
-            validationMessages: {
-              ValidationMessage.required: (_) => t.errFieldRequired,
-              ValidationMessage.maxLength: (_) => t.errTooLong,
-            },
+            validator: (v) =>
+                authFieldMessage(t, AuthValidators.loginIdentifier(v)),
           ),
         ),
         const SizedBox(height: 12),
         _GlowField(
           key: const ValueKey('login-password-field'),
-          child: ReactiveTextField<String>(
-            formControlName: 'password',
+          child: TextFormField(
+            controller: _password,
             obscureText: true,
             autofillHints: const [AutofillHints.password],
             decoration: InputDecoration(
               labelText: t.fieldPassword,
               prefixIcon: const Icon(Icons.lock_outline),
             ),
-            validationMessages: {
-              ValidationMessage.required: (_) => t.errFieldRequired,
-              ValidationMessage.minLength: (_) => t.errPasswordMinLength,
-            },
+            validator: (v) => authFieldMessage(
+              t,
+              AuthValidators.password(v),
+              tooShort: t.errPasswordMinLength,
+            ),
           ),
         ),
         Align(

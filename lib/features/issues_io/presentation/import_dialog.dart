@@ -1,6 +1,5 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
 import 'package:intellipilot/app/di/injection.dart';
 import 'package:intellipilot/core/io/file_picker.dart';
 import 'package:intellipilot/features/backlog/presentation/cubits/issues_cubit.dart';
@@ -11,6 +10,7 @@ import 'package:intellipilot/features/issues_io/domain/issues_io_repository.dart
 import 'package:intellipilot/features/projects/data/dtos/project_dtos.dart';
 import 'package:intellipilot/features/projects/domain/projects_repository.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Sentinel dropdown values that aren't a taxonomy id.
 const _create = '__create__';

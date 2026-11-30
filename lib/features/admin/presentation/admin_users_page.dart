@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -15,6 +14,7 @@ import 'package:intellipilot/features/admin/presentation/cubits/admin_users_cubi
 import 'package:intellipilot/features/admin/presentation/widgets/user_security_widgets.dart';
 import 'package:intellipilot/features/profile/data/dtos/profile_dtos.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AdminUsersPage extends StatelessWidget {
   const AdminUsersPage({super.key});

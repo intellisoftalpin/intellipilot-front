@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intellipilot/app/build_info.dart';
 import 'package:intellipilot/app/di/injection.dart';
 import 'package:intellipilot/app/theme/app_theme.dart';
 import 'package:intellipilot/core/network/api_client.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Fetch the backend service version from the public `/api/v1/version`
 /// endpoint. Returns a display string, or [unavailable] on error.

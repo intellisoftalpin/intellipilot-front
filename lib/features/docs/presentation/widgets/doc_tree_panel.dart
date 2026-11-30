@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:intellipilot/core/ui/markdown_text.dart';
 import 'package:intellipilot/features/docs/data/dtos/doc_dtos.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The contents panel that sits on the **right** of the documentation viewer.
 ///

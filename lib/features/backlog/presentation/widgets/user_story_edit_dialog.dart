@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:intellipilot/features/backlog/data/dtos/backlog_dtos.dart';
 import 'package:intellipilot/features/catalog/data/dtos/catalog_dtos.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Lightweight create/edit dialog for a backlog issue (Story/Task/Bug grouped
 /// under epics). Returns a [CreateIssueRequest] on save; callers map it to

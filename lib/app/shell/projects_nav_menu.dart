@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intellipilot/app/di/injection.dart';
@@ -11,6 +10,7 @@ import 'package:intellipilot/features/projects/presentation/cubits/project_favor
 import 'package:intellipilot/features/projects/presentation/widgets/create_project_dialog.dart';
 import 'package:intellipilot/features/projects/presentation/widgets/project_avatar.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Top-bar "Projects" link. A click opens the projects screen; hovering opens
 /// a dropdown with the starred projects first, then every other project, then

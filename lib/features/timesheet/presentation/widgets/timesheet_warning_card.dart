@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+
 import 'package:go_router/go_router.dart';
 import 'package:intellipilot/app/di/injection.dart';
 import 'package:intellipilot/app/router/app_router.dart';
@@ -7,6 +7,7 @@ import 'package:intellipilot/features/timesheet/data/dtos/timesheet_dtos.dart';
 import 'package:intellipilot/features/timesheet/domain/timesheet_repository.dart';
 import 'package:intellipilot/features/timesheet/presentation/widgets/timesheet_format.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Dashboard banner warning the user about unfilled working days this month.
 /// Renders nothing while loading, on error, or when the month is complete.

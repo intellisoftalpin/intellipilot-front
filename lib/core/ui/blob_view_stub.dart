@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Non-web stub: inline HTML/PDF previews need a browser engine, so native
 /// targets fall back to download (see `inlineBlobPreviewSupported`).

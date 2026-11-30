@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -24,6 +23,7 @@ import 'package:intellipilot/features/profile/presentation/cubits/password_chang
 import 'package:intellipilot/features/profile/presentation/cubits/personal_token_cubit.dart';
 import 'package:intellipilot/features/profile/presentation/cubits/profile_cubit.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Landing page for security-related sub-pages: password, TOTP, recovery
 /// codes, passkeys, plus a destructive "disable 2FA" action.

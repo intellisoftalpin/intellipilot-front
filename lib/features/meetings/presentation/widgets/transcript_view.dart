@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Where one search hit sits: line [line], characters [start]..[start]+len.
 class TranscriptMatch {

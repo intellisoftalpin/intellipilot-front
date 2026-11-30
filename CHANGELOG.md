@@ -4,7 +4,7 @@ All notable changes to the IntelliPilot frontend are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to Semantic Versioning.
 
-## [Unreleased]
+## [0.8.0] - 2026-11-30
 
 ### Added
 - **Meetings in the main navigation.** A top-level Meetings page shows the
@@ -24,7 +24,23 @@ and this project adheres to Semantic Versioning.
   meetings (time, title, project colour, "+N more"), a ring on today, tinted
   weekends and a nicer day panel. Narrow screens fall back to compact cells.
 - The meetings feature talks to the project-independent `/api/v1/meetings`
-  routes (backend with V031 required).
+  routes (backend 0.8.0 with V031 required).
+- **Material moved to `material_ui`.** Flutter 3.47+ ships Material as the
+  separate `material_ui` package and deprecates `package:flutter/material.dart`;
+  every import now uses `material_ui` (^1.11.1). Minimum Flutter is 3.47.0.
+- **`reactive_forms` removed.** It still builds on the deprecated Material
+  types, so the six sign-in forms (login, register, forgot and reset
+  password, passkey sign-in) use Flutter's `Form` / `TextFormField`. The
+  rules and messages are unchanged: errors show once a field is left, and
+  submitting shows all of them.
+- `dynamic_color` ^1.7 → ^2.1 (built on `material_ui`).
+- `freezed` dev dependency ^3 → ^4.0.3: the current stable Flutter (3.50)
+  could not resolve the lockfile with freezed 3, which broke CI. No code
+  change (no generated freezed code is in use).
+- `flutter analyze` reports no issues at all (previously 173 deprecation
+  infos under Flutter 3.50).
+- Version aligned with the backend and the MCP server at 0.8.0 (minor bump:
+  meetings outside projects change the meetings API).
 
 ## [0.7.18] - 2026-10-28
 

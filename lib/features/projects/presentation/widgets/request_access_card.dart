@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intellipilot/features/projects/domain/permission.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Empty-state surface shown when the current user lacks the permission a
 /// page or section needs. Phase 14 keeps this purely client-side: there's

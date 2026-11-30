@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// App-level status colours that are NOT taxonomy-driven. Used for "this is
 /// done" / "this is blocked" affordances that don't have a server-supplied

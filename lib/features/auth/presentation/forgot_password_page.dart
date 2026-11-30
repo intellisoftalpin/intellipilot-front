@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -9,7 +8,7 @@ import 'package:intellipilot/features/auth/domain/auth_repository.dart';
 import 'package:intellipilot/features/auth/presentation/auth_validators.dart';
 import 'package:intellipilot/features/auth/presentation/cubits/forgot_password_cubit.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
-import 'package:reactive_forms/reactive_forms.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ForgotPasswordPage extends StatelessWidget {
   const ForgotPasswordPage({super.key});
@@ -31,7 +30,8 @@ class _ForgotPasswordView extends StatefulWidget {
 }
 
 class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
-  late final FormGroup _form;
+  final _formKey = GlobalKey<FormState>();
+  final _email = TextEditingController();
 
   /// null = still loading the server config; true/false once known. Email reset
   /// is only offered when a mailer is configured server-side.
@@ -40,10 +40,13 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
   @override
   void initState() {
     super.initState();
-    _form = FormGroup({
-      'email': FormControl<String>(validators: AuthValidators.email),
-    });
     unawaited(_loadConfig());
+  }
+
+  @override
+  void dispose() {
+    _email.dispose();
+    super.dispose();
   }
 
   Future<void> _loadConfig() async {
@@ -57,15 +60,8 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
   }
 
   void _submit() {
-    if (!_form.valid) {
-      _form.markAllAsTouched();
-      return;
-    }
-    unawaited(
-      context.read<ForgotPasswordCubit>().submit(
-        _form.control('email').value as String,
-      ),
-    );
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    unawaited(context.read<ForgotPasswordCubit>().submit(_email.text));
   }
 
   @override
@@ -88,8 +84,9 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
                       if (state is ForgotPasswordSucceeded) {
                         return _SuccessPanel(devToken: state.devToken);
                       }
-                      return ReactiveForm(
-                        formGroup: _form,
+                      return Form(
+                        key: _formKey,
+                        autovalidateMode: AutovalidateMode.onUnfocus,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -98,19 +95,17 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
                               style: Theme.of(context).textTheme.bodyMedium,
                             ),
                             const SizedBox(height: 16),
-                            ReactiveTextField<String>(
-                              formControlName: 'email',
+                            TextFormField(
+                              controller: _email,
                               keyboardType: TextInputType.emailAddress,
                               decoration: InputDecoration(
                                 labelText: t.fieldEmail,
                                 prefixIcon: const Icon(Icons.alternate_email),
                               ),
-                              validationMessages: {
-                                ValidationMessage.required: (_) =>
-                                    t.errFieldRequired,
-                                ValidationMessage.email: (_) =>
-                                    t.errEmailInvalid,
-                              },
+                              validator: (v) => authFieldMessage(
+                                t,
+                                AuthValidators.email(v),
+                              ),
                             ),
                             const SizedBox(height: 16),
                             FilledButton(

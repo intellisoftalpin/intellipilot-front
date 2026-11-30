@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:intellipilot/app/di/injection.dart';
 import 'package:intellipilot/app/router/short_links.dart';
 import 'package:intellipilot/features/activity/data/dtos/activity_dtos.dart';
@@ -14,6 +13,7 @@ import 'package:intellipilot/features/projects/domain/permission.dart';
 import 'package:intellipilot/features/projects/domain/projects_repository.dart';
 import 'package:intellipilot/features/projects/presentation/cubits/project_detail_cubit.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The navigator the global create dialog (or its follow-up sheet) is up on,
 /// so a second `c` press or button tap doesn't stack another one. Tied to the

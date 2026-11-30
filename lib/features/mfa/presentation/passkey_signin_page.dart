@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intellipilot/app/di/injection.dart';
 import 'package:intellipilot/app/session/session_bloc.dart';
@@ -10,7 +9,7 @@ import 'package:intellipilot/features/mfa/data/passkey_service.dart';
 import 'package:intellipilot/features/mfa/domain/mfa_repository.dart';
 import 'package:intellipilot/features/mfa/presentation/cubits/passkey_signin_cubit.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
-import 'package:reactive_forms/reactive_forms.dart';
+import 'package:material_ui/material_ui.dart';
 
 class PasskeySignInPage extends StatelessWidget {
   const PasskeySignInPage({super.key});
@@ -36,26 +35,18 @@ class _PasskeySignInView extends StatefulWidget {
 }
 
 class _PasskeySignInViewState extends State<_PasskeySignInView> {
-  late final FormGroup _form;
+  final _formKey = GlobalKey<FormState>();
+  final _email = TextEditingController();
 
   @override
-  void initState() {
-    super.initState();
-    _form = FormGroup({
-      'email': FormControl<String>(validators: AuthValidators.email),
-    });
+  void dispose() {
+    _email.dispose();
+    super.dispose();
   }
 
   void _submit() {
-    if (!_form.valid) {
-      _form.markAllAsTouched();
-      return;
-    }
-    unawaited(
-      context.read<PasskeySignInCubit>().signIn(
-        _form.control('email').value as String,
-      ),
-    );
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    unawaited(context.read<PasskeySignInCubit>().signIn(_email.text));
   }
 
   @override
@@ -75,24 +66,23 @@ class _PasskeySignInViewState extends State<_PasskeySignInView> {
                   return _UnsupportedNotice();
                 }
                 final busy = state is PasskeySignInRunning;
-                return ReactiveForm(
-                  formGroup: _form,
+                return Form(
+                  key: _formKey,
+                  autovalidateMode: AutovalidateMode.onUnfocus,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(t.passkeySignInBody),
                       const SizedBox(height: 16),
-                      ReactiveTextField<String>(
-                        formControlName: 'email',
+                      TextFormField(
+                        controller: _email,
                         keyboardType: TextInputType.emailAddress,
                         decoration: InputDecoration(
                           labelText: t.fieldEmail,
                           prefixIcon: const Icon(Icons.alternate_email),
                         ),
-                        validationMessages: {
-                          ValidationMessage.required: (_) => t.errFieldRequired,
-                          ValidationMessage.email: (_) => t.errEmailInvalid,
-                        },
+                        validator: (v) =>
+                            authFieldMessage(t, AuthValidators.email(v)),
                       ),
                       const SizedBox(height: 16),
                       FilledButton.icon(

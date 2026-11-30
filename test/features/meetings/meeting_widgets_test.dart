@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intellipilot/features/meetings/data/dtos/meeting_dtos.dart';
 import 'package:intellipilot/features/meetings/presentation/meeting_format.dart';
@@ -6,6 +5,7 @@ import 'package:intellipilot/features/meetings/presentation/widgets/meeting_edit
 import 'package:intellipilot/features/meetings/presentation/widgets/month_calendar.dart';
 import 'package:intellipilot/features/meetings/presentation/widgets/transcript_view.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 Widget _app(Widget child) => MaterialApp(
   localizationsDelegates: AppLocalizations.localizationsDelegates,

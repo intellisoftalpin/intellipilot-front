@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:intellipilot/features/backlog/data/dtos/backlog_dtos.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 class BulkPasteResult {
   const BulkPasteResult({required this.subjects, this.epicId});

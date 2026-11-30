@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -35,6 +34,7 @@ import 'package:intellipilot/features/projects/presentation/widgets/permission_g
 import 'package:intellipilot/features/projects/presentation/widgets/project_avatar.dart';
 import 'package:intellipilot/features/projects/presentation/widgets/role_editor.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ProjectSettingsPage extends StatelessWidget {
   const ProjectSettingsPage({required this.projectId, super.key});
@@ -674,28 +674,26 @@ class _PendingInvitations extends StatelessWidget {
           next is InvitationsLoaded && next.lastInviteToken != null,
       listener: (context, state) {
         if (state is InvitationsLoaded && state.lastInviteToken != null) {
-          unawaited(
-            showDialog<void>(
-              context: context,
-              builder: (ctx) => AlertDialog(
-                title: Text(t.invitationTokenDialogTitle),
-                content: SelectableText(state.lastInviteToken!),
-                actions: [
-                  TextButton(
-                    onPressed: () async {
-                      await Clipboard.setData(
-                        ClipboardData(text: state.lastInviteToken!),
-                      );
-                      if (ctx.mounted) Navigator.of(ctx).pop();
-                    },
-                    child: Text(t.actionCopy),
-                  ),
-                  FilledButton(
-                    onPressed: () => Navigator.of(ctx).pop(),
-                    child: Text(t.actionDone),
-                  ),
-                ],
-              ),
+          showDialog<void>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: Text(t.invitationTokenDialogTitle),
+              content: SelectableText(state.lastInviteToken!),
+              actions: [
+                TextButton(
+                  onPressed: () async {
+                    await Clipboard.setData(
+                      ClipboardData(text: state.lastInviteToken!),
+                    );
+                    if (ctx.mounted) Navigator.of(ctx).pop();
+                  },
+                  child: Text(t.actionCopy),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: Text(t.actionDone),
+                ),
+              ],
             ),
           );
         }

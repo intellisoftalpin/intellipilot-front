@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intellipilot/app/di/injection.dart';
@@ -14,6 +13,7 @@ import 'package:intellipilot/features/auth/presentation/login_page.dart';
 import 'package:intellipilot/features/auth/presentation/register_page.dart';
 import 'package:intellipilot/features/auth/presentation/reset_password_page.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_auth_repository.dart';
 
@@ -106,6 +106,40 @@ void main() {
     expect(find.text('Create your account'), findsWidgets);
     expect(find.text('Username'), findsOneWidget);
     expect(find.text('Full name (optional)'), findsOneWidget);
+  });
+
+  testWidgets("RegisterPage shows each field's own validation message", (
+    tester,
+  ) async {
+    await tester.pumpWidget(_wrap(const RegisterPage()));
+    await tester.pumpAndSettle();
+
+    Finder field(String label) => find.widgetWithText(TextField, label).first;
+    await tester.enterText(field('Email'), 'not-an-email');
+    await tester.enterText(field('Username'), 'a b');
+    await tester.enterText(field('Password'), 'short');
+    final submit = find.widgetWithText(FilledButton, 'Create account');
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pump();
+
+    expect(find.text('Enter a valid email address.'), findsOneWidget);
+    expect(
+      find.text('Use letters, digits, dot, dash or underscore only.'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Password must be at least 8 characters.'),
+      findsOneWidget,
+    );
+
+    await tester.enterText(field('Username'), 'ab');
+    await tester.tap(submit);
+    await tester.pump();
+    expect(
+      find.text('Username must be at least 3 characters.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('RegisterPage shows ConflictFailure copy on 409', (tester) async {

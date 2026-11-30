@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -14,6 +13,7 @@ import 'package:intellipilot/features/projects/domain/projects_repository.dart';
 import 'package:intellipilot/features/search/domain/search_repository.dart';
 import 'package:intellipilot/features/wiki/domain/wiki_repository.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Opens the Cmd-K palette modal. Caller passes [activeProjectRef] — the
 /// URL's project segment, which under short links is the project's prefix

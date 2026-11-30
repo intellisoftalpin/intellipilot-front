@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intellipilot/app/l10n/locale_cubit.dart';
@@ -11,6 +10,7 @@ import 'package:intellipilot/app/theme/theme_cubit.dart';
 import 'package:intellipilot/core/widgets/app_scaffold.dart';
 import 'package:intellipilot/features/settings/presentation/about_dialog.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});

@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intellipilot/app/di/injection.dart';
 import 'package:intellipilot/app/router/app_router.dart';
@@ -9,6 +8,7 @@ import 'package:intellipilot/features/accounts/data/account_store.dart';
 import 'package:intellipilot/features/accounts/domain/account.dart';
 import 'package:intellipilot/features/accounts/domain/account_switcher.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Account switcher for the top bar: server on the first line, user on the
 /// second, on both the trigger and every item.

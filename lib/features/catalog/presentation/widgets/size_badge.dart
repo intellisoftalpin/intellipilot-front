@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:intellipilot/features/catalog/data/dtos/catalog_dtos.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Renders a `size` taxonomy item (XS..XXL) as a badge whose font size and
 /// padding scale with the taxonomy item's ordinal `value` (1..6), tinted by

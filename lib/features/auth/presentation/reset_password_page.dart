@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intellipilot/app/di/injection.dart';
@@ -9,7 +8,7 @@ import 'package:intellipilot/features/auth/domain/auth_repository.dart';
 import 'package:intellipilot/features/auth/presentation/auth_validators.dart';
 import 'package:intellipilot/features/auth/presentation/cubits/reset_password_cubit.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
-import 'package:reactive_forms/reactive_forms.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ResetPasswordPage extends StatelessWidget {
   const ResetPasswordPage({super.key, this.initialToken});
@@ -35,29 +34,25 @@ class _ResetPasswordView extends StatefulWidget {
 }
 
 class _ResetPasswordViewState extends State<_ResetPasswordView> {
-  late final FormGroup _form;
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _token = TextEditingController(
+    text: widget.initialToken,
+  );
+  final _password = TextEditingController();
 
   @override
-  void initState() {
-    super.initState();
-    _form = FormGroup({
-      'token': FormControl<String>(
-        value: widget.initialToken,
-        validators: AuthValidators.resetToken,
-      ),
-      'password': FormControl<String>(validators: AuthValidators.password),
-    });
+  void dispose() {
+    _token.dispose();
+    _password.dispose();
+    super.dispose();
   }
 
   void _submit() {
-    if (!_form.valid) {
-      _form.markAllAsTouched();
-      return;
-    }
+    if (!(_formKey.currentState?.validate() ?? false)) return;
     unawaited(
       context.read<ResetPasswordCubit>().submit(
-        token: (_form.control('token').value as String).trim(),
-        newPassword: _form.control('password').value as String,
+        token: _token.text.trim(),
+        newPassword: _password.text,
       ),
     );
   }
@@ -83,37 +78,37 @@ class _ResetPasswordViewState extends State<_ResetPasswordView> {
               },
               builder: (context, state) {
                 final busy = state is ResetPasswordSubmitting;
-                return ReactiveForm(
-                  formGroup: _form,
+                return Form(
+                  key: _formKey,
+                  autovalidateMode: AutovalidateMode.onUnfocus,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(t.resetPasswordBody),
                       const SizedBox(height: 16),
-                      ReactiveTextField<String>(
-                        formControlName: 'token',
+                      TextFormField(
+                        controller: _token,
                         decoration: InputDecoration(
                           labelText: t.fieldResetToken,
                           prefixIcon: const Icon(Icons.vpn_key_outlined),
                         ),
-                        validationMessages: {
-                          ValidationMessage.required: (_) => t.errFieldRequired,
-                        },
+                        validator: (v) =>
+                            authFieldMessage(t, AuthValidators.resetToken(v)),
                       ),
                       const SizedBox(height: 12),
-                      ReactiveTextField<String>(
-                        formControlName: 'password',
+                      TextFormField(
+                        controller: _password,
                         obscureText: true,
                         decoration: InputDecoration(
                           labelText: t.fieldNewPassword,
                           prefixIcon: const Icon(Icons.lock_outline),
                           helperText: t.fieldPasswordHint,
                         ),
-                        validationMessages: {
-                          ValidationMessage.required: (_) => t.errFieldRequired,
-                          ValidationMessage.minLength: (_) =>
-                              t.errPasswordMinLength,
-                        },
+                        validator: (v) => authFieldMessage(
+                          t,
+                          AuthValidators.password(v),
+                          tooShort: t.errPasswordMinLength,
+                        ),
                       ),
                       const SizedBox(height: 16),
                       FilledButton(

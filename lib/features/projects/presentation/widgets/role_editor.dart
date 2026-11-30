@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:intellipilot/features/projects/domain/permission.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Bulk-editable permission catalog grouped by [PermissionDomain]. The
 /// surrounding form owns the [selected] state and is notified through

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:intellipilot/app/di/injection.dart';
 import 'package:intellipilot/core/datetime/timezones.dart';
 import 'package:intellipilot/core/models/user_ref.dart';
@@ -11,6 +10,7 @@ import 'package:intellipilot/features/meetings/presentation/meeting_format.dart'
 import 'package:intellipilot/features/meetings/presentation/widgets/invitee_picker.dart';
 import 'package:intellipilot/features/projects/data/dtos/project_dtos.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A user known only by id — until the lookup answers, or when it can't
 /// (an inactive account).

@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:intellipilot/features/dashboard/data/dtos/dashboard_dtos.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Fallback palette for taxonomy items that have no stored color.
 const List<Color> _palette = [

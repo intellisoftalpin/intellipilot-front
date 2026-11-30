@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:intellipilot/core/ui/detail_sheet_stack.dart';
 import 'package:intellipilot/features/activity/data/dtos/activity_dtos.dart';
 import 'package:intellipilot/features/activity/presentation/entity_detail_page.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Horizontal inset added per nesting level, so the panel underneath keeps a
 /// visible, tappable edge instead of being buried.

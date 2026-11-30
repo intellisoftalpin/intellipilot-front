@@ -1,12 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intellipilot/app/di/injection.dart';
 import 'package:intellipilot/core/io/url_opener.dart';
 import 'package:intellipilot/core/models/user_ref.dart';
 import 'package:intellipilot/core/network/api_config.dart';
 import 'package:intellipilot/core/widgets/user_avatar.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Block-level Markdown renderer with inline formatting, covering modern
 /// GitHub-flavoured markdown without pulling in a markdown dependency.

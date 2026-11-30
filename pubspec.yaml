@@ -1,11 +1,11 @@
 name: intellipilot
 description: "IntelliPilot frontend client (Jira-grade project management)."
 publish_to: 'none'
-version: 0.7.18+97
+version: 0.8.0+98
 
 environment:
   sdk: ^3.12.0
-  flutter: ">=3.44.0"
+  flutter: ">=3.47.0"
 
 # Phase 0 deliberately keeps runtime dependencies minimal. Phase 1 (foundation)
 # adds the bloc / DI / routing / dio / hive / freezed stack. The dev section
@@ -19,7 +19,7 @@ dependencies:
   crypto: ^3.0.3
   dio: ^5.7.0
   dio_cookie_manager: ^3.1.1
-  dynamic_color: ^1.7.0
+  dynamic_color: ^2.1.0
   equatable: ^2.0.5
   flutter:
     sdk: flutter
@@ -38,8 +38,10 @@ dependencies:
   intl: any
   json_annotation: ^4.9.0
   logger: ^2.4.0
+  # Material widgets. Flutter 3.47+ ships Material as this separate package;
+  # `package:flutter/material.dart` is deprecated.
+  material_ui: ^1.11.1
   path_provider: ^2.1.4
-  reactive_forms: ^18.2.2
   super_clipboard: ^0.9.0
   # Opens the identity provider's verification page for the single-sign-on
   # device flow. A convenience only: the dialog always shows the URL as
@@ -62,7 +64,7 @@ dev_dependencies:
   flutter_launcher_icons: ^0.14.1
   flutter_test:
     sdk: flutter
-  freezed: ^3.0.0
+  freezed: ^4.0.3
   json_serializable: ^6.8.0
   mocktail: ^1.0.4
   very_good_analysis: ^10.3.0

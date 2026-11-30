@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intellipilot/app/branding/brand_logo.dart';
@@ -36,6 +35,7 @@ import 'package:intellipilot/features/projects/domain/projects_repository.dart';
 import 'package:intellipilot/features/projects/presentation/cubits/project_counts_cubit.dart';
 import 'package:intellipilot/features/projects/presentation/widgets/join_project.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// App-wide chrome wrapping the routed page. Adds:
 /// - A thin top brand strip with logo, a global "+ Create" issue button (any

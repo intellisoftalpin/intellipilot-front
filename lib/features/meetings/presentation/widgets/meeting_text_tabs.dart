@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intellipilot/app/di/injection.dart';
 import 'package:intellipilot/core/error/app_failure.dart';
@@ -13,6 +12,7 @@ import 'package:intellipilot/features/meetings/presentation/cubits/meeting_detai
 import 'package:intellipilot/features/meetings/presentation/meeting_format.dart';
 import 'package:intellipilot/features/meetings/presentation/widgets/transcript_view.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The meeting summary: rendered markdown, editable in place, or replaced by
 /// an imported `.md` / `.txt` file.

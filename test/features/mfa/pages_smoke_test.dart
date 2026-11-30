@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intellipilot/app/di/injection.dart';
@@ -16,6 +15,7 @@ import 'package:intellipilot/features/mfa/presentation/recovery_codes_page.dart'
 import 'package:intellipilot/features/mfa/presentation/security_page.dart';
 import 'package:intellipilot/features/mfa/presentation/totp_setup_page.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_auth_repository.dart';
 import '../../helpers/fake_mfa_repository.dart';

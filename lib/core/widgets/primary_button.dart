@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// App-wide primary CTA. Wraps [FilledButton] with consistent spacing and an
 /// optional loading state that disables the button while showing a spinner.

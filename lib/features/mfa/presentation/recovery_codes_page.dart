@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intellipilot/app/di/injection.dart';
 import 'package:intellipilot/features/mfa/domain/mfa_repository.dart';
 import 'package:intellipilot/features/mfa/presentation/cubits/recovery_codes_cubit.dart';
 import 'package:intellipilot/features/mfa/presentation/widgets/recovery_codes_card.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 class RecoveryCodesPage extends StatelessWidget {
   const RecoveryCodesPage({super.key});

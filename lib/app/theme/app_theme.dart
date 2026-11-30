@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:intellipilot/app/theme/status_palette.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Builds [ThemeData] for a given seed color, brightness, and optional
 /// platform-supplied dynamic [ColorScheme].

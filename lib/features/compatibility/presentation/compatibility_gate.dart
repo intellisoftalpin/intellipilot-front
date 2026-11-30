@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intellipilot/app/build_info.dart';
@@ -10,6 +9,7 @@ import 'package:intellipilot/app/router/app_router.dart';
 import 'package:intellipilot/core/network/server_endpoint.dart';
 import 'package:intellipilot/features/compatibility/domain/compatibility_cubit.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Wraps the whole app and replaces it with a blocking notice when the client
 /// build is older than the server it is talking to.

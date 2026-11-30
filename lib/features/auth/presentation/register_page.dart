@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intellipilot/app/di/injection.dart';
@@ -9,7 +8,7 @@ import 'package:intellipilot/features/auth/domain/auth_repository.dart';
 import 'package:intellipilot/features/auth/presentation/auth_validators.dart';
 import 'package:intellipilot/features/auth/presentation/cubits/register_cubit.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
-import 'package:reactive_forms/reactive_forms.dart';
+import 'package:material_ui/material_ui.dart';
 
 class RegisterPage extends StatelessWidget {
   const RegisterPage({super.key, this.invitationToken});
@@ -36,17 +35,15 @@ class _RegisterView extends StatefulWidget {
 }
 
 class _RegisterViewState extends State<_RegisterView> {
-  late final FormGroup _form;
+  final _formKey = GlobalKey<FormState>();
+  final _email = TextEditingController();
+  final _username = TextEditingController();
+  final _fullName = TextEditingController();
+  final _password = TextEditingController();
 
   @override
   void initState() {
     super.initState();
-    _form = FormGroup({
-      'email': FormControl<String>(validators: AuthValidators.email),
-      'username': FormControl<String>(validators: AuthValidators.username),
-      'fullName': FormControl<String>(validators: AuthValidators.fullName),
-      'password': FormControl<String>(validators: AuthValidators.password),
-    });
     // Invitation links bypass the open-registration check; otherwise bounce to
     // login when self-service signup is disabled so a closed instance has no
     // reachable registration form.
@@ -75,17 +72,23 @@ class _RegisterViewState extends State<_RegisterView> {
     );
   }
 
+  @override
+  void dispose() {
+    _email.dispose();
+    _username.dispose();
+    _fullName.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
   void _submit() {
-    if (!_form.valid) {
-      _form.markAllAsTouched();
-      return;
-    }
+    if (!(_formKey.currentState?.validate() ?? false)) return;
     unawaited(
       context.read<RegisterCubit>().submit(
-        email: _form.control('email').value as String,
-        username: _form.control('username').value as String,
-        fullName: (_form.control('fullName').value as String?) ?? '',
-        password: _form.control('password').value as String,
+        email: _email.text,
+        username: _username.text,
+        fullName: _fullName.text,
+        password: _password.text,
         invitationToken: widget.invitationToken,
       ),
     );
@@ -112,51 +115,60 @@ class _RegisterViewState extends State<_RegisterView> {
               },
               builder: (context, state) {
                 final busy = state is RegisterSubmitting;
-                return ReactiveForm(
-                  formGroup: _form,
+                return Form(
+                  key: _formKey,
+                  autovalidateMode: AutovalidateMode.onUnfocus,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      ReactiveTextField<String>(
-                        formControlName: 'email',
+                      TextFormField(
+                        controller: _email,
                         keyboardType: TextInputType.emailAddress,
                         decoration: InputDecoration(
                           labelText: t.fieldEmail,
                           prefixIcon: const Icon(Icons.alternate_email),
                         ),
-                        validationMessages: _emailMessages(t),
+                        validator: (v) =>
+                            authFieldMessage(t, AuthValidators.email(v)),
                       ),
                       const SizedBox(height: 12),
-                      ReactiveTextField<String>(
-                        formControlName: 'username',
+                      TextFormField(
+                        controller: _username,
                         decoration: InputDecoration(
                           labelText: t.fieldUsername,
                           prefixIcon: const Icon(Icons.person_outline),
                           helperText: t.fieldUsernameHint,
                         ),
-                        validationMessages: _usernameMessages(t),
+                        validator: (v) => authFieldMessage(
+                          t,
+                          AuthValidators.username(v),
+                          tooShort: t.errUsernameTooShort,
+                        ),
                       ),
                       const SizedBox(height: 12),
-                      ReactiveTextField<String>(
-                        formControlName: 'fullName',
+                      TextFormField(
+                        controller: _fullName,
                         decoration: InputDecoration(
                           labelText: t.fieldFullName,
                           prefixIcon: const Icon(Icons.badge_outlined),
                         ),
-                        validationMessages: {
-                          ValidationMessage.maxLength: (_) => t.errTooLong,
-                        },
+                        validator: (v) =>
+                            authFieldMessage(t, AuthValidators.fullName(v)),
                       ),
                       const SizedBox(height: 12),
-                      ReactiveTextField<String>(
-                        formControlName: 'password',
+                      TextFormField(
+                        controller: _password,
                         obscureText: true,
                         decoration: InputDecoration(
                           labelText: t.fieldPassword,
                           prefixIcon: const Icon(Icons.lock_outline),
                           helperText: t.fieldPasswordHint,
                         ),
-                        validationMessages: _passwordMessages(t),
+                        validator: (v) => authFieldMessage(
+                          t,
+                          AuthValidators.password(v),
+                          tooShort: t.errPasswordMinLength,
+                        ),
                       ),
                       const SizedBox(height: 16),
                       FilledButton(
@@ -183,29 +195,6 @@ class _RegisterViewState extends State<_RegisterView> {
       ),
     );
   }
-
-  Map<String, ValidationMessageFunction> _emailMessages(AppLocalizations t) => {
-    ValidationMessage.required: (_) => t.errFieldRequired,
-    ValidationMessage.email: (_) => t.errEmailInvalid,
-    ValidationMessage.maxLength: (_) => t.errTooLong,
-  };
-
-  Map<String, ValidationMessageFunction> _usernameMessages(
-    AppLocalizations t,
-  ) => {
-    ValidationMessage.required: (_) => t.errFieldRequired,
-    ValidationMessage.minLength: (_) => t.errUsernameTooShort,
-    ValidationMessage.maxLength: (_) => t.errTooLong,
-    ValidationMessage.pattern: (_) => t.errUsernamePattern,
-  };
-
-  Map<String, ValidationMessageFunction> _passwordMessages(
-    AppLocalizations t,
-  ) => {
-    ValidationMessage.required: (_) => t.errFieldRequired,
-    ValidationMessage.minLength: (_) => t.errPasswordMinLength,
-    ValidationMessage.maxLength: (_) => t.errTooLong,
-  };
 }
 
 class _RegisterErrorBanner extends StatelessWidget {

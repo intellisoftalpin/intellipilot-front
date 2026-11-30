@@ -1,12 +1,12 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:intellipilot/app/di/injection.dart';
 import 'package:intellipilot/app/session/session_bloc.dart';
 import 'package:intellipilot/core/models/user_ref.dart';
 import 'package:intellipilot/core/network/api_config.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Deterministic accent palette for default (initials) avatars.
 const _palette = <Color>[

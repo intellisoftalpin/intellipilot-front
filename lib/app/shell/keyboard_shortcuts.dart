@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intellipilot/app/di/injection.dart';
@@ -9,6 +8,7 @@ import 'package:intellipilot/app/session/session_bloc.dart';
 import 'package:intellipilot/features/backlog/presentation/global_issue_create.dart';
 import 'package:intellipilot/features/palette/presentation/cmd_k_dialog.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// One shortcut definition. Rendered by the help dialog from the same
 /// registry the listener uses, so the docs can't drift from behaviour.

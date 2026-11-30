@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:intellipilot/core/error/app_failure.dart';
 import 'package:intellipilot/features/meetings/data/dtos/meeting_dtos.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// `09:30–10:15`, `09:30`, or "All day" — in the meeting's own time zone, as
 /// entered. The zone is appended when it differs from [viewerTimezone].

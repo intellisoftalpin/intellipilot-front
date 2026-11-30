@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:intellipilot/app/di/injection.dart';
 import 'package:intellipilot/app/theme/app_theme.dart';
 import 'package:intellipilot/core/ui/issue_chips.dart';
@@ -7,6 +6,7 @@ import 'package:intellipilot/features/backlog/data/dtos/backlog_dtos.dart';
 import 'package:intellipilot/features/backlog/domain/backlog_repository.dart';
 import 'package:intellipilot/features/links/data/dtos/link_dtos.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Pick a link type + a target backlog entity. Returns a tuple of
 /// `(LinkType, EntityKind, entityId)` on save, or null on cancel.

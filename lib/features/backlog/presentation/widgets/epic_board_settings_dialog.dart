@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:intellipilot/features/catalog/data/dtos/catalog_dtos.dart';
 import 'package:intellipilot/features/catalog/presentation/widgets/color_swatch_picker.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Maps `issue_status` items to the epics board's "In Progress" column. Closed
 /// statuses always belong to "Done" (shown but not selectable); everything

@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:intellipilot/app/theme/app_theme.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Human-readable issue key `<PREFIX>-<ref>` (e.g. `PS-12`). Falls back to
 /// `#<ref>` before the project prefix is known.

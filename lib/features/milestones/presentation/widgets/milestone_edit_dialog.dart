@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:intellipilot/features/milestones/data/dtos/milestone_dtos.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Create dialog: just enough to get a milestone into the board. Everything
 /// else — description, business release, epics, completion — is edited in the

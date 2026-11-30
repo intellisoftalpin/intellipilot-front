@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:intellipilot/core/error/app_failure.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ErrorView extends StatelessWidget {
   const ErrorView({

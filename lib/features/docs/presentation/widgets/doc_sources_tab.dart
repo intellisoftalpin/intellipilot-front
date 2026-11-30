@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intellipilot/app/di/injection.dart';
@@ -20,6 +19,7 @@ import 'package:intellipilot/features/projects/presentation/cubits/project_detai
 import 'package:intellipilot/features/projects/presentation/cubits/project_settings_cubit.dart';
 import 'package:intellipilot/features/projects/presentation/widgets/permission_gate.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Project-settings tab for external documentation sources, plus the caller's
 /// own write key.

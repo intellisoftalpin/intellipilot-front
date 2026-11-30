@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intellipilot/app/di/injection.dart';
@@ -25,6 +24,7 @@ import 'package:intellipilot/features/projects/presentation/widgets/permission_g
 import 'package:intellipilot/features/timesheet/presentation/widgets/availability_card.dart';
 import 'package:intellipilot/features/timesheet/presentation/widgets/timesheet_warning_card.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ProjectOverviewPage extends StatelessWidget {
   const ProjectOverviewPage({required this.projectId, super.key});

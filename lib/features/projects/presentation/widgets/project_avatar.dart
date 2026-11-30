@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:intellipilot/app/di/injection.dart';
 import 'package:intellipilot/app/session/session_bloc.dart';
 import 'package:intellipilot/core/network/api_config.dart';
 import 'package:intellipilot/features/projects/data/dtos/project_dtos.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Circular project marker: the uploaded icon image when set, otherwise the
 /// issue-key prefix initials on the project's color.

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intellipilot/app/di/injection.dart';
 import 'package:intellipilot/app/router/app_router.dart';
@@ -10,6 +9,7 @@ import 'package:intellipilot/core/network/tls/cert_trust.dart';
 import 'package:intellipilot/features/accounts/domain/account_switcher.dart';
 import 'package:intellipilot/features/accounts/presentation/add_account_notice.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Step ① of the sign-in wizard on desktop and mobile: which server?
 ///

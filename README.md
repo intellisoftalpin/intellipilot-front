@@ -20,7 +20,7 @@ passkeys, and directory SSO. MIT-licensed · [intellisoftalpin.com](https://inte
 - **[fvm](https://fvm.app/)** is the recommended Flutter version manager.
   The pinned channel is in `.fvmrc` (`stable`).
 - Or have `flutter` on your `PATH` matching `pubspec.yaml`'s
-  `flutter: ">=3.44.0"` constraint.
+  `flutter: ">=3.47.0"` constraint.
 - Python 3 (only needed if you use `--build` to serve a release bundle).
 
 First-run bootstrap:

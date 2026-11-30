@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intellipilot/app/di/injection.dart';
@@ -9,6 +8,7 @@ import 'package:intellipilot/core/storage/hive_boxes.dart';
 import 'package:intellipilot/features/profile/presentation/account_page.dart';
 import 'package:intellipilot/features/profile/presentation/profile_page.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_auth_repository.dart';
 import '../../helpers/fake_profile_repository.dart';

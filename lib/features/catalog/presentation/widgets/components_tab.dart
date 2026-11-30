@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intellipilot/app/di/injection.dart';
 import 'package:intellipilot/features/catalog/data/dtos/catalog_dtos.dart';
@@ -14,6 +13,7 @@ import 'package:intellipilot/features/catalog/presentation/widgets/repositories_
 import 'package:intellipilot/features/projects/domain/permission.dart';
 import 'package:intellipilot/features/projects/presentation/cubits/project_detail_cubit.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ComponentsTab extends StatelessWidget {
   const ComponentsTab({required this.projectId, super.key});

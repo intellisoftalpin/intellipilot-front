@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:intellipilot/core/io/embedded_page.dart';
 import 'package:intellipilot/core/io/url_opener.dart';
 import 'package:intellipilot/features/docs/data/dtos/doc_dtos.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A web-link documentation source: the page embedded in a frame, under a bar
 /// that opens it properly.

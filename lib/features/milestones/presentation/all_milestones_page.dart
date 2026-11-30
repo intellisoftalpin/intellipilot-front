@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intellipilot/app/di/injection.dart';
 import 'package:intellipilot/core/storage/hive_boxes.dart';
@@ -14,6 +13,7 @@ import 'package:intellipilot/features/profile/presentation/widgets/profile_gate.
 import 'package:intellipilot/features/projects/domain/projects_repository.dart';
 import 'package:intellipilot/features/projects/presentation/cubits/project_detail_cubit.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Milestones across every project the user may see them in, as one
 /// timeline. View only: nothing is created here, but a row still opens the

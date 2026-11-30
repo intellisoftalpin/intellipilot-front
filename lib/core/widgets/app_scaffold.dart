@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Standard page scaffold with sensible defaults (centered narrow content,
 /// pull-to-refresh hook). Pages that need a custom layout still use

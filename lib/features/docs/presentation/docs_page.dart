@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intellipilot/app/di/injection.dart';
@@ -17,6 +16,7 @@ import 'package:intellipilot/features/docs/presentation/widgets/doc_image.dart';
 import 'package:intellipilot/features/docs/presentation/widgets/doc_tree_panel.dart';
 import 'package:intellipilot/features/docs/presentation/widgets/web_source_view.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Below this width the contents panel moves into an end drawer rather than
 /// squeezing the document into an unreadable column.

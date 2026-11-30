@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intellipilot/core/error/app_failure.dart';
 import 'package:intellipilot/core/result/result.dart';
@@ -8,6 +7,7 @@ import 'package:intellipilot/features/milestones/presentation/cubits/all_milesto
 import 'package:intellipilot/features/milestones/presentation/widgets/milestone_gantt.dart';
 import 'package:intellipilot/features/milestones/presentation/widgets/progress_ring.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 Milestone _m(

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A compact picker offering a curated set of emojis useful for tagging issue
 /// types and priorities, plus a "none" choice. Selecting toggles the value.

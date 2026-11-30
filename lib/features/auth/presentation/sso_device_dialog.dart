@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intellipilot/app/di/injection.dart';
 import 'package:intellipilot/core/error/app_failure.dart';
@@ -8,6 +7,7 @@ import 'package:intellipilot/features/auth/data/dtos/auth_dtos.dart';
 import 'package:intellipilot/features/auth/data/dtos/sso_dtos.dart';
 import 'package:intellipilot/features/auth/domain/sso_repository.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// How this dialog ended.
