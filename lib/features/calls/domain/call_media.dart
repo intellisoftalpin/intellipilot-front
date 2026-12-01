@@ -157,6 +157,12 @@ final class CallDataReceived extends CallMediaEvent {
   final Uint8List data;
 }
 
+/// The media server started (true) or stopped (false) recording the room.
+final class CallRecordingChanged extends CallMediaEvent {
+  const CallRecordingChanged({required this.recording});
+  final bool recording;
+}
+
 /// The browser blocked (false) or allowed (true) audio playback.
 final class CallAudioPlayback extends CallMediaEvent {
   const CallAudioPlayback({required this.playing});
@@ -236,6 +242,10 @@ abstract interface class CallMedia {
 
   /// Whether the speaker (audio output) can be chosen.
   bool get canSelectSpeaker;
+
+  /// Whether the room is being recorded right now (the media server flags
+  /// it while a recording runs — known to everyone, guests included).
+  bool get recording;
 
   Future<void> connect(String url, String token);
 

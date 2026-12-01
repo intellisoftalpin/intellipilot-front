@@ -56,6 +56,18 @@ class CallRepositoryImpl implements CallRepository {
   );
 
   @override
+  Future<Result<CallRecording?, AppFailure>> setRecording(
+    String meetingId, {
+    required bool start,
+  }) => _send(
+    () => _api.dio.post<dynamic>(
+      '${_call(meetingId)}/recording',
+      data: {'action': start ? 'start' : 'stop'},
+    ),
+    (d) => d is Map<String, dynamic> ? CallRecording.fromJson(d) : null,
+  );
+
+  @override
   Future<Result<List<CallChatMessage>, AppFailure>> chat(String meetingId) =>
       _send(
         () => _api.dio.get<dynamic>('${_call(meetingId)}/chat'),
@@ -78,6 +90,32 @@ class CallRepositoryImpl implements CallRepository {
       data: {'text': text},
     ),
     (d) => CallChatMessage.fromJson(d as Map<String, dynamic>),
+  );
+
+  @override
+  Future<Result<List<CallLobbyRequest>, AppFailure>> lobby(String meetingId) =>
+      _send(
+        () => _api.dio.get<dynamic>('${_call(meetingId)}/lobby'),
+        (d) =>
+            ((d as Map<String, dynamic>)['requests'] as List<dynamic>? ??
+                    const [])
+                .map(
+                  (e) => CallLobbyRequest.fromJson(e as Map<String, dynamic>),
+                )
+                .toList(),
+      );
+
+  @override
+  Future<Result<Unit, AppFailure>> decideLobby(
+    String meetingId,
+    String requestId, {
+    required bool admit,
+  }) => _send(
+    () => _api.dio.post<dynamic>(
+      '${_call(meetingId)}/lobby/$requestId',
+      data: {'admit': admit},
+    ),
+    (_) => Unit.instance,
   );
 
   @override

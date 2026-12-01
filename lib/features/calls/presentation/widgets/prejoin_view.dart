@@ -13,9 +13,21 @@ import 'package:material_ui/material_ui.dart';
 /// Before joining: pick microphone and camera, switch them on or off, see
 /// the camera, then join.
 class PrejoinView extends StatefulWidget {
-  const PrejoinView({required this.onCancel, super.key});
+  const PrejoinView({
+    required this.onCancel,
+    this.onJoin,
+    this.cancelLabel,
+    super.key,
+  });
 
   final VoidCallback onCancel;
+
+  /// Replaces joining the [CallCubit] directly — a guest first asks to be
+  /// let in. The preview stops when the view goes away.
+  final void Function(CallJoinOptions options)? onJoin;
+
+  /// Label of the cancel button; "Cancel" when null.
+  final String? cancelLabel;
 
   @override
   State<PrejoinView> createState() => _PrejoinViewState();
@@ -89,18 +101,20 @@ class _PrejoinViewState extends State<PrejoinView> {
   }
 
   void _join() {
-    _joining = true;
-    unawaited(
-      _cubit.join(
-        CallJoinOptions(
-          micOn: _micOn,
-          cameraOn: _cameraOn,
-          microphoneId: _micId,
-          cameraId: _cameraId,
-          speakerId: _speakerId,
-        ),
-      ),
+    final options = CallJoinOptions(
+      micOn: _micOn,
+      cameraOn: _cameraOn,
+      microphoneId: _micId,
+      cameraId: _cameraId,
+      speakerId: _speakerId,
     );
+    final onJoin = widget.onJoin;
+    if (onJoin != null) {
+      onJoin(options);
+      return;
+    }
+    _joining = true;
+    unawaited(_cubit.join(options));
   }
 
   @override
@@ -250,8 +264,9 @@ class _PrejoinViewState extends State<PrejoinView> {
                 runSpacing: 8,
                 children: [
                   TextButton(
+                    key: const Key('call-prejoin-cancel'),
                     onPressed: widget.onCancel,
-                    child: Text(t.actionCancel),
+                    child: Text(widget.cancelLabel ?? t.actionCancel),
                   ),
                   FilledButton.icon(
                     key: const Key('call-prejoin-join'),

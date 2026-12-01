@@ -125,6 +125,29 @@ void main() {
     expect(rec.requests.last.path, '/api/v1/meetings/m1/artifacts/a1/url');
   });
 
+  test('series edits and deletes carry apply=following', () async {
+    final (repo, rec) = _repo((o) => o.method == 'DELETE' ? '' : _meeting);
+    await repo.update(
+      'm1',
+      body: const UpdateMeetingRequest(setRecurrence: true),
+      etag: '"m1:1"',
+      apply: MeetingApply.following,
+    );
+    expect(rec.requests.last.queryParameters, {'apply': 'following'});
+    expect(rec.requests.last.data, {'recurrence': null});
+    await repo.update(
+      'm1',
+      body: const UpdateMeetingRequest(title: 'x'),
+      etag: '"m1:1"',
+    );
+    expect(rec.requests.last.queryParameters, isEmpty);
+    await repo.delete('m1', apply: MeetingApply.following);
+    expect(rec.requests.last.method, 'DELETE');
+    expect(rec.requests.last.queryParameters, {'apply': 'following'});
+    await repo.delete('m1');
+    expect(rec.requests.last.queryParameters, isEmpty);
+  });
+
   test('user lookup by text and by ids', () async {
     final (repo, rec) = _repo(
       (_) => {

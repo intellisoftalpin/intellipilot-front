@@ -63,8 +63,13 @@ class RefreshInterceptor extends Interceptor {
 
   bool _shouldSkip(RequestOptions options) {
     if (options.extra[_retryFlag] == true) return true;
+    // The public guest endpoints answer 401 for an expired guest token,
+    // which no session renewal can fix.
+    if (options.path.contains(_guestPath)) return true;
     return isAuthEndpoint(options.path);
   }
+
+  static const _guestPath = '/api/v1/guest/';
 
   @override
   Future<void> onError(

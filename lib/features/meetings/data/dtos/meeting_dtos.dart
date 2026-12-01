@@ -59,6 +59,116 @@ enum GuestMode {
       wire == direct.wire ? direct : lobby;
 }
 
+/// How a meeting series repeats.
+enum RecurrenceFreq {
+  daily('daily'),
+  weekly('weekly'),
+  monthly('monthly');
+
+  const RecurrenceFreq(this.wire);
+  final String wire;
+
+  static RecurrenceFreq fromWire(String? wire) {
+    for (final f in values) {
+      if (f.wire == wire) return f;
+    }
+    return weekly;
+  }
+}
+
+/// The most occurrences a series may have, and the largest interval.
+const kRecurrenceMaxCount = 500;
+const kRecurrenceMaxInterval = 52;
+
+/// A series' repeat rule. The first meeting's date is always the first
+/// occurrence.
+class MeetingRecurrence {
+  const MeetingRecurrence({
+    required this.freq,
+    this.interval = 1,
+    this.weekdays = const [],
+    this.until,
+    this.count,
+  });
+
+  factory MeetingRecurrence.fromJson(Map<String, dynamic> json) {
+    final until = json['until'];
+    return MeetingRecurrence(
+      freq: RecurrenceFreq.fromWire(json['freq'] as String?),
+      interval: (json['interval'] as num?)?.toInt() ?? 1,
+      weekdays: [
+        for (final d in json['weekdays'] as List<dynamic>? ?? const [])
+          (d as num).toInt(),
+      ]..sort(),
+      until: until is String && until.isNotEmpty
+          ? parseMeetingDate(until)
+          : null,
+      count: (json['count'] as num?)?.toInt(),
+    );
+  }
+
+  final RecurrenceFreq freq;
+
+  /// Every [interval] days / weeks / months (1–52).
+  final int interval;
+
+  /// Weekly only: ISO weekdays (1 = Monday … 7 = Sunday), sorted. Empty =
+  /// the first meeting's weekday.
+  final List<int> weekdays;
+
+  /// The last possible date (inclusive), or null.
+  final DateTime? until;
+
+  /// The number of occurrences, the first included, or null.
+  final int? count;
+
+  Map<String, dynamic> toJson() => {
+    'freq': freq.wire,
+    'interval': interval,
+    'weekdays': freq == RecurrenceFreq.weekly ? weekdays : const <int>[],
+    'until': until == null ? null : formatMeetingDate(until!),
+    'count': count,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is MeetingRecurrence &&
+      other.freq == freq &&
+      other.interval == interval &&
+      other.until == until &&
+      other.count == count &&
+      _sameDays(other.weekdays, weekdays);
+
+  static bool _sameDays(List<int> a, List<int> b) {
+    final x = {...a};
+    final y = {...b};
+    return x.length == y.length && x.containsAll(y);
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    freq,
+    interval,
+    until,
+    count,
+    Object.hashAllUnordered(
+      weekdays.toSet(),
+    ),
+  );
+}
+
+/// Which occurrences of a series an edit or deletion touches.
+enum MeetingApply {
+  /// Only this meeting.
+  thisMeeting('this'),
+
+  /// This and every later occurrence.
+  following('following');
+
+  const MeetingApply(this.wire);
+  final String wire;
+}
+
 DateTime? _instant(Object? raw) =>
     raw is String && raw.isNotEmpty ? DateTime.tryParse(raw) : null;
 
@@ -144,6 +254,7 @@ class MeetingListItem {
     this.participantIds = const [],
     this.startsAt,
     this.liveSince,
+    this.seriesId,
   });
 
   factory MeetingListItem.fromJson(Map<String, dynamic> json) =>
@@ -164,6 +275,7 @@ class MeetingListItem {
         participantIds: _ids(json['participant_ids']),
         startsAt: _instant(json['starts_at']),
         liveSince: _instant(json['live_since']),
+        seriesId: json['series_id'] as String?,
       );
 
   final String id;
@@ -193,7 +305,11 @@ class MeetingListItem {
   /// When the meeting's call started; null when nobody is in it.
   final DateTime? liveSince;
 
+  /// The recurring series this meeting is an occurrence of, or null.
+  final String? seriesId;
+
   bool get isLive => liveSince != null;
+  bool get isRecurring => seriesId != null;
 }
 
 /// Meetings on one calendar day, as counted by the server.
@@ -258,6 +374,8 @@ class Meeting {
     this.autoRecord = false,
     this.startsAt,
     this.liveSince,
+    this.seriesId,
+    this.recurrence,
     this.callsEnabled = false,
     this.canJoin = false,
     this.canModerate = false,
@@ -295,6 +413,10 @@ class Meeting {
     autoRecord: json['auto_record'] as bool? ?? false,
     startsAt: _instant(json['starts_at']),
     liveSince: _instant(json['live_since']),
+    seriesId: json['series_id'] as String?,
+    recurrence: json['recurrence'] is Map<String, dynamic>
+        ? MeetingRecurrence.fromJson(json['recurrence'] as Map<String, dynamic>)
+        : null,
     callsEnabled: json['calls_enabled'] as bool? ?? false,
     canJoin: json['can_join'] as bool? ?? false,
     canModerate: json['can_moderate'] as bool? ?? false,
@@ -365,6 +487,14 @@ class Meeting {
 
   bool get isLive => liveSince != null;
 
+  /// The recurring series this meeting belongs to, or null.
+  final String? seriesId;
+
+  /// The series' repeat rule, or null for a one-off meeting.
+  final MeetingRecurrence? recurrence;
+
+  bool get isRecurring => seriesId != null;
+
   /// A copy with a new guest code (after regenerating it).
   Meeting withGuestCode(String code) => Meeting(
     id: id,
@@ -395,6 +525,8 @@ class Meeting {
     autoRecord: autoRecord,
     startsAt: startsAt,
     liveSince: liveSince,
+    seriesId: seriesId,
+    recurrence: recurrence,
     callsEnabled: callsEnabled,
     canJoin: canJoin,
     canModerate: canModerate,
@@ -434,10 +566,14 @@ class CreateMeetingRequest {
     this.cohostIds = const [],
     this.guestMode,
     this.autoRecord,
+    this.recurrence,
   });
 
   final String title;
   final DateTime date;
+
+  /// Makes the meeting the first of a series.
+  final MeetingRecurrence? recurrence;
   final MeetingTime? startTime;
   final MeetingTime? endTime;
   final String? timezone;
@@ -468,6 +604,7 @@ class CreateMeetingRequest {
     if (cohostIds.isNotEmpty) 'cohost_ids': cohostIds,
     'guest_mode': ?guestMode?.wire,
     'auto_record': ?autoRecord,
+    'recurrence': ?recurrence?.toJson(),
   };
 }
 
@@ -491,9 +628,17 @@ class UpdateMeetingRequest {
     this.cohostIds,
     this.guestMode,
     this.autoRecord,
+    this.setRecurrence = false,
+    this.recurrence,
   });
 
   final String? title;
+
+  /// When true, [recurrence] is sent as given: a rule starts or changes the
+  /// series, `null` stops repeating. On an occurrence this needs
+  /// [MeetingApply.following].
+  final bool setRecurrence;
+  final MeetingRecurrence? recurrence;
   final DateTime? date;
 
   /// When true, [startTime] / [endTime] are sent as given, `null` clearing.
@@ -534,5 +679,6 @@ class UpdateMeetingRequest {
     'cohost_ids': ?cohostIds,
     'guest_mode': ?guestMode?.wire,
     'auto_record': ?autoRecord,
+    if (setRecurrence) 'recurrence': recurrence?.toJson(),
   };
 }

@@ -4,6 +4,36 @@ All notable changes to the IntelliPilot frontend are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to Semantic Versioning.
 
+## [0.8.2] - 2026-12-01
+
+### Added
+- **Guests without an account** (backend 0.8.2 required). The public page
+  `/join/<code>` shows the meeting and its start in local time, asks for a
+  name, checks camera and microphone, then joins directly or waits in the
+  lobby (cancel withdraws the request). Guests get a reduced call view: no
+  moderation, chat through their guest session, "Rejoin" after leaving.
+- **Lobby for hosts and co-hosts** in the call: waiting guests at the top
+  of the participants panel with Admit / Deny / Admit all, a badge on the
+  participants button and a snackbar with "Admit" for each new request.
+- **Recording**: hosts and co-hosts start and stop recording in the call
+  when a superadmin has set it up; everyone sees a "Recording" badge and a
+  one-time notice. The meeting form's "Record automatically" switch is
+  back. Admin › Calls has a Recording switch and warns when the server has
+  no recordings folder. The new `web/recording/` page is what LiveKit
+  Egress records (vendored `livekit-client` 2.26.0, Apache-2.0).
+- **Week and agenda views** beside the month calendar (narrow screens open
+  the agenda). Times are shown in your local time, with the meeting's own
+  time zone added when it differs; live meetings carry a badge.
+- **Recurring meetings**: daily, weekly on chosen days or monthly, every N,
+  until a date or N times, with a summary line. Editing or deleting an
+  occurrence asks "This meeting / This and following meetings"; a repeat
+  icon marks occurrences everywhere.
+- **Ringing**: when a meeting you are invited to starts, a card "… is
+  starting" offers Join with a short ring sound (stops after 60 s); with
+  notifications enabled a browser notification appears while the tab is in
+  the background. Hosts not in the call get "… is waiting to join". Live
+  badges update without reloading.
+
 ## [0.8.1] - 2026-11-30
 
 ### Added

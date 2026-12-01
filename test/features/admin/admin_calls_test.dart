@@ -50,18 +50,22 @@ const _settingsJson = {
   'api_key': 'APIkey',
   'api_secret_set': true,
   'usable': true,
+  'recording_enabled': true,
+  'recording_folder_configured': false,
   'updated_at': '2026-11-30T10:00:00Z',
 };
 
-CallSettings _settings({bool secretSet = true}) => CallSettings(
-  enabled: true,
-  serverUrl: 'wss://lk.example.com',
-  apiUrl: '',
-  apiKey: 'APIkey',
-  apiSecretSet: secretSet,
-  usable: secretSet,
-  updatedAt: DateTime.utc(2026, 11, 30),
-);
+CallSettings _settings({bool secretSet = true, bool folder = true}) =>
+    CallSettings(
+      enabled: true,
+      serverUrl: 'wss://lk.example.com',
+      apiUrl: '',
+      apiKey: 'APIkey',
+      apiSecretSet: secretSet,
+      usable: secretSet,
+      recordingFolderConfigured: folder,
+      updatedAt: DateTime.utc(2026, 11, 30),
+    );
 
 class _FakeAdmin extends Fake implements AdminRepository {
   CallSettings settings = _settings();
@@ -112,6 +116,7 @@ void main() {
         apiSecret: '',
       );
       expect(req.toJson().containsKey('api_secret'), isFalse);
+      expect(req.toJson()['recording_enabled'], isFalse);
       expect(req.toTestJson().containsKey('enabled'), isFalse);
       const withSecret = UpdateCallSettingsRequest(
         enabled: false,
@@ -122,6 +127,7 @@ void main() {
       );
       expect(withSecret.toJson(), {
         'enabled': false,
+        'recording_enabled': false,
         'server_url': 'wss://x',
         'api_url': 'http://livekit:7880',
         'api_key': 'k',
@@ -147,6 +153,8 @@ void main() {
       final got = (await repo.getCallSettings()).valueOrNull;
       expect(got?.apiSecretSet, isTrue);
       expect(got?.apiUrl, 'http://livekit:7880');
+      expect(got?.recordingEnabled, isTrue);
+      expect(got?.recordingFolderConfigured, isFalse);
       const req = UpdateCallSettingsRequest(
         enabled: true,
         serverUrl: 'wss://lk.example.com',
@@ -220,8 +228,14 @@ void main() {
     Future<_FakeAdmin> pump(
       WidgetTester tester, {
       bool secretSet = true,
+      bool folder = true,
     }) async {
-      final repo = _FakeAdmin()..settings = _settings(secretSet: secretSet);
+      tester.view
+        ..physicalSize = const Size(1000, 1400)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final repo = _FakeAdmin()
+        ..settings = _settings(secretSet: secretSet, folder: folder);
       final cubit = AdminCallsCubit(repo);
       addTearDown(cubit.close);
       await cubit.load();
@@ -268,6 +282,36 @@ void main() {
       expect(repo.saved.single.apiUrl, 'http://livekit:7880');
       expect(repo.saved.single.apiSecret, isNull);
       expect(find.text('Call settings saved'), findsOneWidget);
+    });
+
+    testWidgets('the recording switch is saved', (tester) async {
+      final repo = await pump(tester);
+      expect(
+        find.byKey(const Key('admin-calls-recording-no-folder')),
+        findsNothing,
+      );
+      expect(find.textContaining('Needs LiveKit Egress'), findsOneWidget);
+      await tester.ensureVisible(
+        find.byKey(const Key('admin-calls-recording')),
+      );
+      await tester.tap(find.byKey(const Key('admin-calls-recording')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('admin-calls-save')));
+      await tester.pumpAndSettle();
+      expect(repo.saved.single.recordingEnabled, isTrue);
+      expect(repo.saved.single.toJson()['recording_enabled'], isTrue);
+    });
+
+    testWidgets('no recordings folder: a warning', (tester) async {
+      await pump(tester, folder: false);
+      expect(
+        find.byKey(const Key('admin-calls-recording-no-folder')),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('INTELLIPILOT_RECORDINGS_DIR'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('test connection reports the server answer', (tester) async {

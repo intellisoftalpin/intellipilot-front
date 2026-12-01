@@ -101,17 +101,30 @@ class MeetingsRepositoryImpl implements MeetingsRepository {
     String meetingId, {
     required UpdateMeetingRequest body,
     required String etag,
+    MeetingApply apply = MeetingApply.thisMeeting,
   }) => _send(
     () => _api.dio.patch<dynamic>(
       _meeting(meetingId),
       data: body.toJson(),
+      queryParameters: _applyQuery(apply),
       options: Options(headers: {'If-Match': etag}),
     ),
   );
 
+  /// `?apply=following` when asked; "this" is the server's default.
+  static Map<String, dynamic>? _applyQuery(MeetingApply apply) =>
+      apply == MeetingApply.following ? {'apply': apply.wire} : null;
+
   @override
-  Future<Result<Unit, AppFailure>> delete(String meetingId) =>
-      _sendUnit(() => _api.dio.delete<dynamic>(_meeting(meetingId)));
+  Future<Result<Unit, AppFailure>> delete(
+    String meetingId, {
+    MeetingApply apply = MeetingApply.thisMeeting,
+  }) => _sendUnit(
+    () => _api.dio.delete<dynamic>(
+      _meeting(meetingId),
+      queryParameters: _applyQuery(apply),
+    ),
+  );
 
   @override
   Future<Result<Meeting, AppFailure>> link(

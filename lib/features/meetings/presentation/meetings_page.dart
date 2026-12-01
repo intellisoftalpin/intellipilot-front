@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intellipilot/app/di/injection.dart';
 import 'package:intellipilot/app/router/app_router.dart';
 import 'package:intellipilot/core/models/user_ref.dart';
+import 'package:intellipilot/core/network/sse/me_events_service.dart';
 import 'package:intellipilot/core/network/sse/project_events_service.dart';
 import 'package:intellipilot/core/ui/empty_state.dart';
 import 'package:intellipilot/features/meetings/data/dtos/meeting_dtos.dart';
@@ -12,10 +13,12 @@ import 'package:intellipilot/features/meetings/domain/meetings_repository.dart';
 import 'package:intellipilot/features/meetings/domain/project_access_cache.dart';
 import 'package:intellipilot/features/meetings/presentation/cubits/meetings_calendar_cubit.dart';
 import 'package:intellipilot/features/meetings/presentation/meeting_format.dart';
+import 'package:intellipilot/features/meetings/presentation/widgets/meeting_agenda.dart';
 import 'package:intellipilot/features/meetings/presentation/widgets/meeting_edit_dialog.dart';
 import 'package:intellipilot/features/meetings/presentation/widgets/meeting_project_chip.dart';
 import 'package:intellipilot/features/meetings/presentation/widgets/meeting_tile.dart';
 import 'package:intellipilot/features/meetings/presentation/widgets/month_calendar.dart';
+import 'package:intellipilot/features/meetings/presentation/widgets/week_calendar.dart';
 import 'package:intellipilot/features/profile/domain/profile_repository.dart';
 import 'package:intellipilot/features/projects/data/dtos/project_dtos.dart';
 import 'package:intellipilot/features/projects/domain/permission.dart';
@@ -175,6 +178,13 @@ class MeetingsPage extends StatelessWidget {
             events: getIt.isRegistered<ProjectEventsService>()
                 ? getIt<ProjectEventsService>()
                 : null,
+            meEvents: getIt.isRegistered<MeEventsService>()
+                ? getIt<MeEventsService>().events
+                : null,
+            // Phones start with the list: a month grid of dots says little.
+            initialMode: MediaQuery.sizeOf(context).width < 600
+                ? CalendarMode.agenda
+                : CalendarMode.month,
           );
           unawaited(c.load());
           return c;
@@ -265,6 +275,30 @@ class MeetingsView extends StatelessWidget {
           onNext: () => unawaited(cubit.shiftMonth(1)),
           onToday: () => unawaited(cubit.today()),
         );
+        final week = WeekCalendar(
+          weekStart: state.weekStart,
+          selectedDay: state.selectedDay,
+          today: DateTime.now(),
+          meetingsOn: state.meetingsOn,
+          colorOf: (m) => _colorOf(scheme, m),
+          onSelect: (d) => unawaited(cubit.selectDay(d)),
+          onOpen: open,
+          onPrevious: () => unawaited(cubit.shift(-1)),
+          onNext: () => unawaited(cubit.shift(1)),
+          onToday: () => unawaited(cubit.today()),
+        );
+        final agenda = MeetingAgenda(
+          month: state.month,
+          meetings: state.meetings,
+          today: DateTime.now(),
+          viewerTimezone: viewer.timezone,
+          showProject: _global,
+          projectOf: viewer.projectById,
+          onOpen: open,
+          onPrevious: () => unawaited(cubit.shift(-1)),
+          onNext: () => unawaited(cubit.shift(1)),
+          onToday: () => unawaited(cubit.today()),
+        );
         final dayList = _DayMeetings(
           state: state,
           viewer: viewer,
@@ -292,6 +326,7 @@ class MeetingsView extends StatelessWidget {
                 runSpacing: 8,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
+                  _ModeToggle(mode: state.mode, onChanged: cubit.setMode),
                   if (_global) ...[
                     _ScopeToggle(
                       scope: state.scope,
@@ -322,6 +357,46 @@ class MeetingsView extends StatelessWidget {
             final progress = state.loading
                 ? const LinearProgressIndicator(minHeight: 2)
                 : const SizedBox(height: 2);
+            if (wide && state.mode != CalendarMode.month) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  header,
+                  progress,
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                      child: state.mode == CalendarMode.week
+                          ? week
+                          : Center(
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 900,
+                                ),
+                                child: agenda,
+                              ),
+                            ),
+                    ),
+                  ),
+                ],
+              );
+            }
+            if (!wide && state.mode != CalendarMode.month) {
+              return CustomScrollView(
+                slivers: [
+                  SliverToBoxAdapter(child: header),
+                  SliverToBoxAdapter(child: progress),
+                  SliverToBoxAdapter(
+                    child: state.mode == CalendarMode.week
+                        ? Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            child: SizedBox(height: 640, child: week),
+                          )
+                        : agenda,
+                  ),
+                ],
+              );
+            }
             if (wide) {
               final panelWidth = constraints.maxWidth >= 1400 ? 400.0 : 340.0;
               return Column(
@@ -362,6 +437,51 @@ class MeetingsView extends StatelessWidget {
           },
         );
       },
+    );
+  }
+}
+
+/// Month / Week / Agenda.
+class _ModeToggle extends StatelessWidget {
+  const _ModeToggle({required this.mode, required this.onChanged});
+
+  final CalendarMode mode;
+  final ValueChanged<CalendarMode> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    return SegmentedButton<CalendarMode>(
+      key: const Key('meetings-mode'),
+      showSelectedIcon: false,
+      segments: [
+        ButtonSegment(
+          value: CalendarMode.month,
+          icon: const Icon(Icons.calendar_view_month, size: 18),
+          tooltip: t.meetingsViewMonth,
+          label: Text(
+            t.meetingsViewMonth,
+            key: const Key('meetings-mode-month'),
+          ),
+        ),
+        ButtonSegment(
+          value: CalendarMode.week,
+          icon: const Icon(Icons.calendar_view_week, size: 18),
+          tooltip: t.meetingsViewWeek,
+          label: Text(t.meetingsViewWeek, key: const Key('meetings-mode-week')),
+        ),
+        ButtonSegment(
+          value: CalendarMode.agenda,
+          icon: const Icon(Icons.view_agenda_outlined, size: 18),
+          tooltip: t.meetingsViewAgenda,
+          label: Text(
+            t.meetingsViewAgenda,
+            key: const Key('meetings-mode-agenda'),
+          ),
+        ),
+      ],
+      selected: {mode},
+      onSelectionChanged: (s) => onChanged(s.first),
     );
   }
 }

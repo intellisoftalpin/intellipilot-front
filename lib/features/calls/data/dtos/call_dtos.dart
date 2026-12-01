@@ -114,25 +114,82 @@ class CallRosterEntry {
   final DateTime? handRaisedAt;
 }
 
+/// Where a call's recording stands on the server.
+enum CallRecordingStatus {
+  starting('starting'),
+  active('active'),
+  ending('ending');
+
+  const CallRecordingStatus(this.wire);
+  final String wire;
+
+  /// Unknown values read as [active].
+  static CallRecordingStatus fromWire(String? wire) {
+    for (final s in values) {
+      if (s.wire == wire) return s;
+    }
+    return active;
+  }
+}
+
+/// A call's running recording (`RecordingDto`).
+class CallRecording {
+  const CallRecording({
+    required this.id,
+    required this.status,
+    required this.startedAt,
+    this.startedBy,
+  });
+
+  factory CallRecording.fromJson(Map<String, dynamic> json) => CallRecording(
+    id: json['id'] as String? ?? '',
+    status: CallRecordingStatus.fromWire(json['status'] as String?),
+    startedBy: json['started_by'] as String?,
+    startedAt: _instant(json['started_at']) ?? DateTime.utc(1970),
+  );
+
+  final String id;
+  final CallRecordingStatus status;
+
+  /// Who started it; null for an automatic recording.
+  final String? startedBy;
+  final DateTime startedAt;
+}
+
 /// `GET /meetings/{id}/call` — who is in the call right now.
 class CallRoster {
   const CallRoster({
     required this.canModerate,
     this.liveSince,
     this.participants = const [],
+    this.recordingAvailable = false,
+    this.recording,
   });
 
-  factory CallRoster.fromJson(Map<String, dynamic> json) => CallRoster(
-    liveSince: _instant(json['live_since']),
-    canModerate: json['can_moderate'] as bool? ?? false,
-    participants: (json['participants'] as List<dynamic>? ?? const [])
-        .map((e) => CallRosterEntry.fromJson(e as Map<String, dynamic>))
-        .toList(),
-  );
+  factory CallRoster.fromJson(Map<String, dynamic> json) {
+    final recording = json['recording'];
+    return CallRoster(
+      liveSince: _instant(json['live_since']),
+      canModerate: json['can_moderate'] as bool? ?? false,
+      participants: (json['participants'] as List<dynamic>? ?? const [])
+          .map((e) => CallRosterEntry.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      recordingAvailable: json['recording_available'] as bool? ?? false,
+      recording: recording is Map<String, dynamic>
+          ? CallRecording.fromJson(recording)
+          : null,
+    );
+  }
 
   final DateTime? liveSince;
   final bool canModerate;
   final List<CallRosterEntry> participants;
+
+  /// Recording is set up on this instance (moderators may start one).
+  final bool recordingAvailable;
+
+  /// The running recording, if any.
+  final CallRecording? recording;
 }
 
 /// One message of the in-call chat.
@@ -174,6 +231,26 @@ class CallChatMessage {
   final String? userId;
   final String text;
   final DateTime sentAt;
+}
+
+/// A guest waiting in the lobby — `GET /meetings/{id}/call/lobby`.
+class CallLobbyRequest {
+  const CallLobbyRequest({
+    required this.id,
+    required this.name,
+    required this.requestedAt,
+  });
+
+  factory CallLobbyRequest.fromJson(Map<String, dynamic> json) =>
+      CallLobbyRequest(
+        id: json['id'] as String,
+        name: json['name'] as String? ?? '',
+        requestedAt: _instant(json['requested_at']) ?? DateTime.utc(1970),
+      );
+
+  final String id;
+  final String name;
+  final DateTime requestedAt;
 }
 
 /// The longest chat message the server accepts.
@@ -227,6 +304,10 @@ abstract final class CallTopics {
 
   /// Co-hosts or invitees changed: refetch the meeting and its rights.
   static const roles = 'pilot.roles';
+
+  /// The lobby changed (a guest is waiting, or a request was decided):
+  /// moderators refetch it.
+  static const lobby = 'pilot.lobby';
 }
 
 /// The participant attribute holding a raised hand's UTC time (empty when

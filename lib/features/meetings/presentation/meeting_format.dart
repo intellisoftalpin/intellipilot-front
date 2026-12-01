@@ -19,6 +19,61 @@ String meetingTimeLabel(
   return '$range ($timezone)';
 }
 
+/// A timed meeting's start and end in the viewer's local time: [startsAt]
+/// (the server's instant) and, with an [end] time, as long after it as the
+/// meeting lasts. Null for a meeting without a time (or from a server that
+/// does not send `starts_at`).
+(DateTime, DateTime?)? meetingLocalSpan({
+  required DateTime? startsAt,
+  required MeetingTime? start,
+  required MeetingTime? end,
+}) {
+  if (startsAt == null) return null;
+  final from = startsAt.toLocal();
+  if (start == null || end == null) return (from, null);
+  final minutes = end.minutesOfDay - start.minutesOfDay;
+  return (from, minutes > 0 ? from.add(Duration(minutes: minutes)) : null);
+}
+
+/// `HH:MM` of a local time.
+String hhmm(DateTime t) =>
+    '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+/// The day a meeting appears on for the viewer: its local start day, or the
+/// entered date for a meeting without a time.
+DateTime meetingLocalDay(MeetingListItem m) {
+  final s = m.startsAt?.toLocal();
+  return s == null ? m.date : DateTime(s.year, s.month, s.day);
+}
+
+/// `09:30–10:15` in the viewer's local time (or "All day"); when the meeting
+/// was planned in another zone than [viewerTimezone], its own times and
+/// zone follow in brackets: `15:30–16:15 (09:30–10:15 America/New_York)`.
+String meetingLocalTimeLabel(
+  AppLocalizations t, {
+  required DateTime? startsAt,
+  required MeetingTime? start,
+  required MeetingTime? end,
+  required String timezone,
+  String? viewerTimezone,
+}) {
+  final span = meetingLocalSpan(startsAt: startsAt, start: start, end: end);
+  if (span == null) {
+    return meetingTimeLabel(
+      t,
+      start: start,
+      end: end,
+      timezone: timezone,
+      viewerTimezone: viewerTimezone,
+    );
+  }
+  final (from, to) = span;
+  final local = to == null ? hhmm(from) : '${hhmm(from)}–${hhmm(to)}';
+  if (viewerTimezone == null || timezone == viewerTimezone) return local;
+  final own = meetingTimeLabel(t, start: start, end: end);
+  return '$local ($own $timezone)';
+}
+
 /// Long form of a meeting day, e.g. "Tuesday, 22 September 2026".
 String meetingDayLabel(BuildContext context, DateTime day) {
   final locale = Localizations.localeOf(context).toLanguageTag();
@@ -68,6 +123,11 @@ String meetingFailureMessage(AppLocalizations t, AppFailure failure) {
       return t.meetingErrGuestMode;
     case 'calls_disabled':
       return t.callErrDisabled;
+    case 'invalid_recurrence':
+      final why = failure.problem?.detail ?? '';
+      if (why.contains('date')) return t.meetingErrRecurrenceDate;
+      if (why.contains('apply=following')) return t.meetingErrRecurrenceRule;
+      return t.meetingErrRecurrence;
   }
   if (failure.problem?.status == 413) return t.meetingErrTooLarge;
   return failure.serverMessage ?? t.errUnknown;
@@ -105,3 +165,55 @@ String meetingFormErrorText(AppLocalizations t, MeetingFormError e) =>
       MeetingFormError.endNeedsStart => t.meetingEndNeedsStart,
       MeetingFormError.endBeforeStart => t.meetingEndBeforeStart,
     };
+
+/// Short weekday names, Monday first, in [locale].
+List<String> isoWeekdayNames(String locale) => [
+  // 2024-01-01 was a Monday.
+  for (var i = 0; i < 7; i++)
+    DateFormat.E(locale).format(DateTime(2024, 1, 1 + i)),
+];
+
+/// A repeat rule in words: "Every 2 weeks on Mon, Wed, until 31 Jan 2027".
+/// [start] is the first meeting's date (its weekday or day of the month
+/// applies when the rule names none).
+String recurrenceSummary(
+  AppLocalizations t,
+  MeetingRecurrence r, {
+  required String locale,
+  DateTime? start,
+}) {
+  final names = isoWeekdayNames(locale);
+  final parts = <String>[];
+  switch (r.freq) {
+    case RecurrenceFreq.daily:
+      parts.add(
+        r.interval == 1 ? t.recurrenceDaily : t.recurrenceEveryDays(r.interval),
+      );
+    case RecurrenceFreq.weekly:
+      final days = r.weekdays.isNotEmpty
+          ? r.weekdays
+          : [if (start != null) start.weekday];
+      final every = r.interval == 1
+          ? t.recurrenceWeekly
+          : t.recurrenceEveryWeeks(r.interval);
+      parts.add(
+        days.isEmpty
+            ? every
+            : '$every ${t.recurrenceOnDays(days.map((d) => names[d - 1]).join(', '))}',
+      );
+    case RecurrenceFreq.monthly:
+      final every = r.interval == 1
+          ? t.recurrenceMonthly
+          : t.recurrenceEveryMonths(r.interval);
+      parts.add(
+        start == null ? every : '$every ${t.recurrenceOnDayOfMonth(start.day)}',
+      );
+  }
+  final until = r.until;
+  if (until != null) {
+    parts.add(t.recurrenceUntil(DateFormat.yMMMd(locale).format(until)));
+  }
+  final count = r.count;
+  if (count != null) parts.add(t.recurrenceTimes(count));
+  return parts.join(', ');
+}

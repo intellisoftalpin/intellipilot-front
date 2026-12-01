@@ -9,7 +9,8 @@ import 'package:intellipilot/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Everyone in the call — raised hands first, in the order they went up —
-/// with moderator actions per person and "mute all".
+/// with moderator actions per person and "mute all". Moderators also see
+/// the guests waiting in the lobby at the top.
 class ParticipantsPanel extends StatelessWidget {
   const ParticipantsPanel({super.key});
 
@@ -43,6 +44,10 @@ class ParticipantsPanel extends StatelessWidget {
             Expanded(
               child: ListView(
                 children: [
+                  if (s.canModerate && s.lobby.isNotEmpty) ...[
+                    CallLobbySection(lobby: s.lobby),
+                    const Divider(height: 1),
+                  ],
                   if (hands.isNotEmpty) ...[
                     _SectionLabel(t.callRaisedHands(hands.length)),
                     for (final (i, p) in hands.indexed)
@@ -61,6 +66,77 @@ class ParticipantsPanel extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// Guests waiting to be let in, with Admit / Deny each and "Admit all"
+/// when more than one waits.
+class CallLobbySection extends StatelessWidget {
+  const CallLobbySection({required this.lobby, super.key});
+
+  final List<CallLobbyRequest> lobby;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final cubit = context.read<CallCubit>();
+    return Column(
+      key: const Key('call-lobby'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(child: _SectionLabel(t.callLobbyTitle(lobby.length))),
+            if (lobby.length > 1)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(0, 8, 12, 0),
+                child: TextButton(
+                  key: const Key('call-lobby-admit-all'),
+                  onPressed: () => unawaited(cubit.admitAll()),
+                  child: Text(t.callLobbyAdmitAll),
+                ),
+              ),
+          ],
+        ),
+        for (final r in lobby)
+          ListTile(
+            key: Key('call-lobby-${r.id}'),
+            dense: true,
+            leading: CircleAvatar(
+              radius: 16,
+              backgroundColor: scheme.tertiaryContainer,
+              child: Text(
+                callInitials(r.name),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: scheme.onTertiaryContainer,
+                ),
+              ),
+            ),
+            title: Text(r.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+            subtitle: Text(t.callRoleGuest),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextButton(
+                  key: Key('call-lobby-deny-${r.id}'),
+                  onPressed: () =>
+                      unawaited(cubit.decideLobby(r.id, admit: false)),
+                  child: Text(t.callLobbyDeny),
+                ),
+                const SizedBox(width: 4),
+                FilledButton.tonal(
+                  key: Key('call-lobby-admit-${r.id}'),
+                  onPressed: () =>
+                      unawaited(cubit.decideLobby(r.id, admit: true)),
+                  child: Text(t.callLobbyAdmit),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }

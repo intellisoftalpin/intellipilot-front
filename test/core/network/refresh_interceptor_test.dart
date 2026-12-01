@@ -126,6 +126,27 @@ void main() {
       },
     );
 
+    test('skips refresh for the public guest endpoints', () async {
+      var hookCalls = 0;
+      final adapter = _StubAdapter([
+        (_) async => _json('{"title":"Guest session expired"}', status: 401),
+      ]);
+      final dio = Dio()..httpClientAdapter = adapter;
+      dio.interceptors.add(
+        RefreshInterceptor(() async {
+          hookCalls++;
+          return RefreshOutcome.refreshed;
+        }, dio: dio),
+      );
+
+      await expectLater(
+        dio.get<dynamic>('/api/v1/guest/chat'),
+        throwsA(isA<DioException>()),
+      );
+      expect(hookCalls, 0);
+      expect(adapter.call, 1);
+    });
+
     test('does not refresh on non-401 errors', () async {
       var hookCalls = 0;
       final adapter = _StubAdapter([

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intellipilot/app/di/injection.dart';
 import 'package:intellipilot/app/router/app_router.dart';
 import 'package:intellipilot/core/io/url_opener.dart';
+import 'package:intellipilot/core/network/sse/me_events_service.dart';
 import 'package:intellipilot/core/network/sse/project_events_service.dart';
 import 'package:intellipilot/core/ui/empty_state.dart';
 import 'package:intellipilot/core/ui/markdown_text.dart';
@@ -21,6 +22,7 @@ import 'package:intellipilot/features/meetings/presentation/widgets/meeting_file
 import 'package:intellipilot/features/meetings/presentation/widgets/meeting_links_tab.dart';
 import 'package:intellipilot/features/meetings/presentation/widgets/meeting_project_chip.dart';
 import 'package:intellipilot/features/meetings/presentation/widgets/meeting_text_tabs.dart';
+import 'package:intellipilot/features/meetings/presentation/widgets/series_scope_dialog.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -58,6 +60,9 @@ class MeetingPage extends StatelessWidget {
                   events: events,
                   calls: getIt.isRegistered<CallRepository>()
                       ? getIt<CallRepository>()
+                      : null,
+                  meEvents: getIt.isRegistered<MeEventsService>()
+                      ? getIt<MeEventsService>().events
                       : null,
                 );
                 unawaited(c.load());
@@ -214,6 +219,12 @@ class _Loaded extends StatelessWidget {
   }
 }
 
+/// The day the meeting falls on for the viewer.
+DateTime _localDay(Meeting m) {
+  final s = m.startsAt?.toLocal();
+  return s == null ? m.date : DateTime(s.year, s.month, s.day);
+}
+
 class _Header extends StatelessWidget {
   const _Header({
     required this.backRoute,
@@ -237,8 +248,28 @@ class _Header extends StatelessWidget {
       projects: viewer.projects,
       me: viewer.me,
     );
-    if (value == null) return;
-    final failure = await cubit.update(value.toUpdate());
+    if (value == null || !context.mounted) return;
+    var apply = MeetingApply.thisMeeting;
+    if (meeting.isRecurring) {
+      final choices = seriesEditChoices(
+        ruleChanged: value.recurrenceChanged,
+        dateChanged: value.dateChanged,
+      );
+      if (choices.isEmpty) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(t.meetingErrRecurrenceDate)),
+        );
+        return;
+      }
+      final picked = await showSeriesScopeDialog(
+        context,
+        deleting: false,
+        choices: choices,
+      );
+      if (picked == null) return;
+      apply = picked;
+    }
+    final failure = await cubit.update(value.toUpdate(), apply: apply);
     if (failure != null) {
       messenger.showSnackBar(
         SnackBar(content: Text(meetingFailureMessage(t, failure))),
@@ -251,6 +282,19 @@ class _Header extends StatelessWidget {
     final cubit = context.read<MeetingDetailCubit>();
     final messenger = ScaffoldMessenger.of(context);
     final router = GoRouter.of(context);
+    if (meeting.isRecurring) {
+      final apply = await showSeriesScopeDialog(context, deleting: true);
+      if (apply == null) return;
+      final failure = await cubit.deleteMeeting(apply: apply);
+      if (failure != null) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(meetingFailureMessage(t, failure))),
+        );
+        return;
+      }
+      router.go(backRoute);
+      return;
+    }
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -320,12 +364,38 @@ class _Header extends StatelessWidget {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        '${meetingDayLabel(context, meeting.date)} · '
-                        '${meetingTimeLabel(t, start: meeting.startTime, end: meeting.endTime, timezone: meeting.timezone, viewerTimezone: viewer.timezone)}',
+                        '${meetingDayLabel(context, _localDay(meeting))} · '
+                        '${meetingLocalTimeLabel(t, startsAt: meeting.startsAt, start: meeting.startTime, end: meeting.endTime, timezone: meeting.timezone, viewerTimezone: viewer.timezone)}',
+                        key: const Key('meeting-when'),
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: muted,
                         ),
                       ),
+                      if (meeting.isRecurring) ...[
+                        const SizedBox(height: 2),
+                        Row(
+                          key: const Key('meeting-recurring'),
+                          children: [
+                            Icon(Icons.repeat, size: 16, color: muted),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                meeting.recurrence == null
+                                    ? t.recurrenceSeries
+                                    : recurrenceSummary(
+                                        t,
+                                        meeting.recurrence!,
+                                        locale: Localizations.localeOf(
+                                          context,
+                                        ).toLanguageTag(),
+                                        start: meeting.date,
+                                      ),
+                                style: TextStyle(color: muted),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                       if (location.isNotEmpty) ...[
                         const SizedBox(height: 2),
                         Row(

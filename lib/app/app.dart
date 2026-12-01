@@ -12,7 +12,11 @@ import 'package:intellipilot/app/shell/keyboard_shortcuts.dart';
 import 'package:intellipilot/app/theme/app_theme.dart';
 import 'package:intellipilot/app/theme/theme_cubit.dart';
 import 'package:intellipilot/app/window/window_chrome.dart';
+import 'package:intellipilot/core/network/sse/me_events_service.dart';
+import 'package:intellipilot/core/network/sse/me_events_session.dart';
+import 'package:intellipilot/features/calls/ring/call_ringer.dart';
 import 'package:intellipilot/features/compatibility/presentation/compatibility_gate.dart';
+import 'package:intellipilot/features/profile/domain/profile_repository.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -30,9 +34,28 @@ class _IntelliPilotAppState extends State<IntelliPilotApp> {
   // sleeps: renew on the way back, before the page's requests need a token.
   late final AppLifecycleListener _lifecycle;
 
+  /// Runs the personal event stream for whoever is signed in.
+  MeEventsSession? _meEvents;
+
+  static String? _tokenOf(SessionState s) => switch (s) {
+    SessionAuthenticated(:final accessToken) => accessToken,
+    SessionRefreshing(:final staleAccessToken) => staleAccessToken,
+    _ => null,
+  };
+
   @override
   void initState() {
     super.initState();
+    if (getIt.isRegistered<MeEventsService>()) {
+      final session = getIt<SessionBloc>();
+      _meEvents = MeEventsSession(
+        service: getIt<MeEventsService>(),
+        tokens: session.stream.map(_tokenOf),
+        initialToken: _tokenOf(session.state),
+        whoAmI: () async =>
+            (await getIt<ProfileRepository>().getProfile()).valueOrNull?.id,
+      );
+    }
     _lifecycle = AppLifecycleListener(
       onResume: () => getIt<SessionBloc>().renewIfStale(),
     );
@@ -44,6 +67,7 @@ class _IntelliPilotAppState extends State<IntelliPilotApp> {
 
   @override
   void dispose() {
+    unawaited(_meEvents?.dispose());
     _lifecycle.dispose();
     super.dispose();
   }
@@ -101,7 +125,19 @@ class _IntelliPilotAppState extends State<IntelliPilotApp> {
                         child: CompatibilityGate(
                           child: GlobalShortcutsShell(
                             router: _router,
-                            child: child ?? const SizedBox.shrink(),
+                            child: _meEvents != null
+                                ? CallRinger(
+                                    service: getIt<MeEventsService>(),
+                                    userId: _meEvents!.userId,
+                                    onOpenCall: (id, projectId) => _router.go(
+                                      Routes.meetingCallFor(
+                                        id,
+                                        contextProjectId: projectId,
+                                      ),
+                                    ),
+                                    child: child ?? const SizedBox.shrink(),
+                                  )
+                                : child ?? const SizedBox.shrink(),
                           ),
                         ),
                       );

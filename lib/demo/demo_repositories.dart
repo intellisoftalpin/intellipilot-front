@@ -3641,6 +3641,7 @@ class DemoAdminRepository implements AdminRepository {
       apiSecretSet: secretSet,
       // Demo mode has no media server, so calls never become usable.
       usable: false,
+      recordingEnabled: req.recordingEnabled,
       updatedAt: DateTime.now().toUtc(),
     );
     return Ok(_calls);

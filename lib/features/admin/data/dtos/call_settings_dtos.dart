@@ -11,6 +11,8 @@ class CallSettings {
     required this.apiSecretSet,
     required this.usable,
     required this.updatedAt,
+    this.recordingEnabled = false,
+    this.recordingFolderConfigured = false,
   });
 
   factory CallSettings.fromJson(Map<String, dynamic> j) => CallSettings(
@@ -20,6 +22,9 @@ class CallSettings {
     apiKey: j['api_key'] as String? ?? '',
     apiSecretSet: j['api_secret_set'] as bool? ?? false,
     usable: j['usable'] as bool? ?? false,
+    recordingEnabled: j['recording_enabled'] as bool? ?? false,
+    recordingFolderConfigured:
+        j['recording_folder_configured'] as bool? ?? false,
     updatedAt: DateTime.parse(j['updated_at'] as String),
   );
 
@@ -36,6 +41,13 @@ class CallSettings {
 
   /// Enabled and complete: meetings offer calls.
   final bool usable;
+
+  /// Hosts may record calls (it also needs LiveKit Egress).
+  final bool recordingEnabled;
+
+  /// The server has a recordings folder (`INTELLIPILOT_RECORDINGS_DIR`);
+  /// without it recording cannot work.
+  final bool recordingFolderConfigured;
   final DateTime updatedAt;
 }
 
@@ -48,9 +60,11 @@ class UpdateCallSettingsRequest {
     required this.apiUrl,
     required this.apiKey,
     this.apiSecret,
+    this.recordingEnabled = false,
   });
 
   final bool enabled;
+  final bool recordingEnabled;
   final String serverUrl;
   final String apiUrl;
   final String apiKey;
@@ -63,7 +77,11 @@ class UpdateCallSettingsRequest {
     if (apiSecret != null && apiSecret!.isNotEmpty) 'api_secret': apiSecret,
   };
 
-  Map<String, dynamic> toJson() => {'enabled': enabled, ..._connection()};
+  Map<String, dynamic> toJson() => {
+    'enabled': enabled,
+    'recording_enabled': recordingEnabled,
+    ..._connection(),
+  };
 
   Map<String, dynamic> toTestJson() => _connection();
 }

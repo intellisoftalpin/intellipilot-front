@@ -210,12 +210,15 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('meeting-guest-lobby')));
     await tester.tap(find.byKey(const Key('meeting-guest-lobby')));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('meeting-auto-record')));
+    await tester.tap(find.byKey(const Key('meeting-auto-record')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('meeting-submit')));
     await tester.pumpAndSettle();
     expect(value?.guestMode, GuestMode.direct);
-    expect(value?.autoRecord, isFalse);
+    expect(value?.autoRecord, isTrue);
     final body = value!.toUpdate().toJson();
     expect(body['guest_mode'], 'direct');
-    expect(body['auto_record'], isFalse);
+    expect(body['auto_record'], isTrue);
   });
 }

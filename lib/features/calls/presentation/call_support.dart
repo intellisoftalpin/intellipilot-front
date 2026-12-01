@@ -29,6 +29,10 @@ String callFailureMessage(AppLocalizations t, AppFailure failure) {
       return t.callErrServerUnavailable;
     case 'not_in_call':
       return t.callErrNotInCall;
+    case 'recording_unavailable':
+      return t.callErrRecordingUnavailable;
+    case 'recording_running':
+      return t.callErrRecordingRunning;
   }
   return switch (failure) {
     ForbiddenFailure() => t.callErrForbidden,

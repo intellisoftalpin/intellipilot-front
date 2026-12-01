@@ -8,6 +8,7 @@ import 'package:intellipilot/features/meetings/data/dtos/meeting_dtos.dart';
 import 'package:intellipilot/features/meetings/domain/meetings_repository.dart';
 import 'package:intellipilot/features/meetings/presentation/meeting_format.dart';
 import 'package:intellipilot/features/meetings/presentation/widgets/invitee_picker.dart';
+import 'package:intellipilot/features/meetings/presentation/widgets/recurrence_editor.dart';
 import 'package:intellipilot/features/projects/data/dtos/project_dtos.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -39,6 +40,9 @@ class MeetingFormValue {
     this.cohostIds = const [],
     this.guestMode = GuestMode.lobby,
     this.autoRecord = false,
+    this.recurrence,
+    this.recurrenceChanged = false,
+    this.dateChanged = false,
   });
 
   final String title;
@@ -68,6 +72,16 @@ class MeetingFormValue {
   /// Record the call automatically when it starts.
   final bool autoRecord;
 
+  /// The repeat rule, or null for a one-off meeting.
+  final MeetingRecurrence? recurrence;
+
+  /// Editing only: the rule differs from the meeting's (started, changed or
+  /// stopped).
+  final bool recurrenceChanged;
+
+  /// Editing only: the meeting moved to another day.
+  final bool dateChanged;
+
   CreateMeetingRequest toCreate() => CreateMeetingRequest(
     title: title,
     date: date,
@@ -81,6 +95,7 @@ class MeetingFormValue {
     cohostIds: cohostIds,
     guestMode: guestMode,
     autoRecord: autoRecord,
+    recurrence: recurrence,
   );
 
   /// Sends every field, so emptied ones are cleared on the server too.
@@ -99,6 +114,8 @@ class MeetingFormValue {
     cohostIds: cohostIds,
     guestMode: guestMode,
     autoRecord: autoRecord,
+    setRecurrence: recurrenceChanged,
+    recurrence: recurrence,
   );
 }
 
@@ -165,7 +182,8 @@ class _MeetingEditDialogState extends State<MeetingEditDialog> {
   List<UserRef> _invitees = [];
   final Set<String> _cohosts = {};
   late GuestMode _guestMode;
-  late final bool _autoRecord;
+  late bool _autoRecord;
+  MeetingRecurrence? _recurrence;
 
   @override
   void initState() {
@@ -193,6 +211,7 @@ class _MeetingEditDialogState extends State<MeetingEditDialog> {
     _timezone = m?.timezone ?? widget.defaultTimezone;
     _guestMode = m?.guestMode ?? GuestMode.lobby;
     _autoRecord = m?.autoRecord ?? false;
+    _recurrence = m?.recurrence;
   }
 
   /// Swap the id-only placeholders for real names and avatars.
@@ -307,6 +326,10 @@ class _MeetingEditDialogState extends State<MeetingEditDialog> {
         ],
         guestMode: _guestMode,
         autoRecord: _autoRecord,
+        recurrence: _recurrence,
+        recurrenceChanged:
+            widget.initial != null && _recurrence != widget.initial!.recurrence,
+        dateChanged: widget.initial != null && _date != widget.initial!.date,
       ),
     );
   }
@@ -335,6 +358,14 @@ class _MeetingEditDialogState extends State<MeetingEditDialog> {
           onChanged: (v) => setState(
             () => _guestMode = v ? GuestMode.lobby : GuestMode.direct,
           ),
+        ),
+        SwitchListTile(
+          key: const Key('meeting-auto-record'),
+          contentPadding: EdgeInsets.zero,
+          title: Text(t.meetingAutoRecord),
+          subtitle: Text(t.meetingAutoRecordHelp),
+          value: _autoRecord,
+          onChanged: (v) => setState(() => _autoRecord = v),
         ),
       ],
     );
@@ -532,6 +563,12 @@ class _MeetingEditDialogState extends State<MeetingEditDialog> {
                 onSelected: (v) {
                   if (v != null) setState(() => _timezone = v);
                 },
+              ),
+              const SizedBox(height: 8),
+              RecurrenceEditor(
+                value: _recurrence,
+                start: _date,
+                onChanged: (r) => setState(() => _recurrence = r),
               ),
               const SizedBox(height: 12),
               TextField(

@@ -1,8 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intellipilot/app/di/injection.dart';
+import 'package:intellipilot/app/router/app_router.dart';
 import 'package:intellipilot/core/error/app_failure.dart';
+import 'package:intellipilot/core/error/problem.dart';
 import 'package:intellipilot/core/network/sse/project_events_service.dart';
 import 'package:intellipilot/core/result/result.dart';
 import 'package:intellipilot/core/storage/hive_boxes.dart';
@@ -226,6 +229,168 @@ void main() {
       await tester.tap(find.text('All I can see'));
       await tester.pumpAndSettle();
       expect(_repo.rangeFilters.last, (MeetingScope.visible, null));
+    });
+
+    testWidgets('month, week and agenda views switch', (tester) async {
+      _repo.rows = [
+        meetingRow(
+          'm1',
+          _day,
+          title: 'Sprint review',
+          start: const MeetingTime(9, 30),
+          startsAt: DateTime(_day.year, _day.month, _day.day, 9, 30).toUtc(),
+          seriesId: 's1',
+        ),
+      ];
+      await _pump(tester, const MeetingsPage(), const Size(1400, 900));
+      expect(find.byKey(const Key('meetings-chip-repeat-m1')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('meetings-mode-week')));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('meetings-week')), findsOneWidget);
+      expect(find.byKey(const Key('meetings-week-m1')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('meetings-mode-agenda')));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('meetings-agenda')), findsOneWidget);
+      expect(find.byKey(const Key('meetings-agenda-m1')), findsOneWidget);
+      expect(find.byKey(const Key('meeting-tile-repeat-m1')), findsOneWidget);
+      // Only one load: every view shows the loaded month.
+      expect(_repo.rangeCalls, hasLength(1));
+    });
+
+    testWidgets('phones start with the agenda', (tester) async {
+      await _pump(tester, const MeetingsPage(), const Size(390, 800));
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('meetings-agenda')), findsOneWidget);
+    });
+
+    Meeting occurrence() => Meeting(
+      id: 'm1',
+      projectId: null,
+      hostId: 'u1',
+      participantIds: const ['u1'],
+      canModify: true,
+      canDelete: true,
+      title: 'Standup',
+      date: _day,
+      timezone: 'UTC',
+      version: 1,
+      createdAt: DateTime(2026),
+      modifiedAt: DateTime(2026),
+      seriesId: 's1',
+      recurrence: const MeetingRecurrence(freq: RecurrenceFreq.daily),
+    );
+
+    Future<void> openEditor(WidgetTester tester) async {
+      _repo.detail = occurrence();
+      await _pump(
+        tester,
+        const MeetingPage(meetingId: 'm1'),
+        const Size(1400, 1400),
+      );
+      expect(find.byKey(const Key('meeting-recurring')), findsOneWidget);
+      expect(find.text('Daily'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('meeting-edit')));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> submitEditor(WidgetTester tester) async {
+      await tester.ensureVisible(find.byKey(const Key('meeting-submit')));
+      await tester.tap(find.byKey(const Key('meeting-submit')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('an occurrence edit asks how far it reaches', (tester) async {
+      await openEditor(tester);
+      await submitEditor(tester);
+      expect(find.byKey(const Key('series-scope-dialog')), findsOneWidget);
+      expect(find.byKey(const Key('series-scope-this')), findsOneWidget);
+      expect(find.byKey(const Key('series-scope-following')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('series-scope-following')));
+      await tester.tap(find.byKey(const Key('series-scope-ok')));
+      await tester.pumpAndSettle();
+      expect(_repo.updates.single.$2, MeetingApply.following);
+      // The rule did not change: it is not sent.
+      expect(_repo.updates.single.$1.toJson(), isNot(contains('recurrence')));
+    });
+
+    testWidgets('a rule change only offers this and following', (
+      tester,
+    ) async {
+      await openEditor(tester);
+      await tester.ensureVisible(find.byKey(const Key('meeting-recurrence')));
+      await tester.tap(find.byKey(const Key('meeting-recurrence')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Weekly').last);
+      await tester.pumpAndSettle();
+      await submitEditor(tester);
+      expect(find.byKey(const Key('series-scope-this')), findsNothing);
+      await tester.tap(find.byKey(const Key('series-scope-ok')));
+      await tester.pumpAndSettle();
+      final (body, apply) = _repo.updates.single;
+      expect(apply, MeetingApply.following);
+      expect((body.toJson()['recurrence'] as Map)['freq'], 'weekly');
+    });
+
+    testWidgets('a refused series edit is explained', (tester) async {
+      _repo.writeFailure = const ValidationFailure(
+        fieldErrors: [],
+        problem: Problem(
+          type: 'https://intellipilot.dev/problems/invalid_recurrence',
+          title: 'Validation failed',
+          status: 422,
+          detail: 'changing the repeat rule needs apply=following',
+        ),
+      );
+      await openEditor(tester);
+      await submitEditor(tester);
+      await tester.tap(find.byKey(const Key('series-scope-ok')));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('applies to this and the following'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('deleting an occurrence asks how far it reaches', (
+      tester,
+    ) async {
+      _repo.detail = occurrence();
+      tester.view
+        ..physicalSize = const Size(1400, 900)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final router = GoRouter(
+        initialLocation: '/m',
+        routes: [
+          GoRoute(
+            path: '/m',
+            builder: (_, _) =>
+                const Scaffold(body: MeetingPage(meetingId: 'm1')),
+          ),
+          GoRoute(
+            path: Routes.meetings,
+            builder: (_, _) => const Text('calendar'),
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        MaterialApp.router(
+          routerConfig: router,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('meeting-delete')));
+      await tester.pumpAndSettle();
+      expect(find.text('Delete recurring meeting'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('series-scope-following')));
+      await tester.tap(find.byKey(const Key('series-scope-ok')));
+      await tester.pumpAndSettle();
+      expect(_repo.deletes.single, ('m1', MeetingApply.following));
+      expect(find.text('calendar'), findsOneWidget);
     });
 
     testWidgets('a meeting without a project has no project links', (

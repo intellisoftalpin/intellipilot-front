@@ -6,11 +6,31 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intellipilot/core/error/app_failure.dart';
+import 'package:intellipilot/core/network/sse/me_events_service.dart';
 import 'package:intellipilot/core/network/sse/project_events_service.dart';
 import 'package:intellipilot/features/meetings/data/dtos/meeting_dtos.dart';
 import 'package:intellipilot/features/meetings/domain/meetings_repository.dart';
+import 'package:intellipilot/features/meetings/presentation/meeting_format.dart';
 
 DateTime _dayOf(DateTime t) => DateTime(t.year, t.month, t.day);
+
+/// How the meetings calendar shows its range.
+enum CalendarMode {
+  /// A month grid with the selected day's list beside it.
+  month,
+
+  /// Seven Monday-first day columns on a time axis.
+  week,
+
+  /// A chronological list of the month's meetings, grouped by day.
+  agenda,
+}
+
+/// The Monday of [day]'s ISO week.
+DateTime mondayOf(DateTime day) {
+  final d = _dayOf(day);
+  return DateTime(d.year, d.month, d.day - (d.weekday - DateTime.monday));
+}
 
 /// State of the meetings calendar: which month is shown, which day is picked,
 /// and the meetings of the month (plus the days around it that a six-week
@@ -25,7 +45,14 @@ class MeetingsCalendarState {
     this.failure,
     this.scope = MeetingScope.invited,
     this.projectFilter,
+    this.mode = CalendarMode.month,
   });
+
+  /// Month grid, week columns or agenda list.
+  final CalendarMode mode;
+
+  /// The Monday of the week the week view shows (the selected day's).
+  DateTime get weekStart => mondayOf(selectedDay);
 
   /// First day of the displayed month.
   final DateTime month;
@@ -49,9 +76,11 @@ class MeetingsCalendarState {
 
   int countOn(DateTime day) => counts[_dayOf(day)] ?? 0;
 
+  /// The meetings of [day] as the viewer sees it: timed ones on their local
+  /// start day, the others on their date.
   List<MeetingListItem> meetingsOn(DateTime day) {
     final d = _dayOf(day);
-    return meetings.where((m) => m.date == d).toList();
+    return meetings.where((m) => meetingLocalDay(m) == d).toList();
   }
 
   List<MeetingListItem> get selectedMeetings => meetingsOn(selectedDay);
@@ -67,6 +96,7 @@ class MeetingsCalendarState {
     MeetingScope? scope,
     String? projectFilter,
     bool clearProjectFilter = false,
+    CalendarMode? mode,
   }) => MeetingsCalendarState(
     month: month ?? this.month,
     selectedDay: selectedDay ?? this.selectedDay,
@@ -78,6 +108,7 @@ class MeetingsCalendarState {
     projectFilter: clearProjectFilter
         ? null
         : (projectFilter ?? this.projectFilter),
+    mode: mode ?? this.mode,
   );
 }
 
@@ -96,11 +127,18 @@ class MeetingsCalendarCubit extends Cubit<MeetingsCalendarState> {
     ProjectEventsService? events,
     DateTime Function()? now,
     DateTime? initialDay,
+    CalendarMode initialMode = CalendarMode.month,
+    Stream<MeEvent>? meEvents,
   }) : _repo = repo,
        _now = now ?? DateTime.now,
-       super(_initial(initialDay ?? (now ?? DateTime.now)())) {
+       super(
+         _initial(initialDay ?? (now ?? DateTime.now)()).copyWith(
+           mode: initialMode,
+         ),
+       ) {
     final pid = projectId;
     if (pid != null) _sub = events?.watch(pid).listen(_onEvent);
+    _meSub = meEvents?.listen(_onMeEvent);
   }
 
   static MeetingsCalendarState _initial(DateTime day) {
@@ -117,6 +155,7 @@ class MeetingsCalendarCubit extends Cubit<MeetingsCalendarState> {
   final String? projectId;
   final DateTime Function() _now;
   StreamSubscription<LiveEvent>? _sub;
+  StreamSubscription<MeEvent>? _meSub;
   Timer? _debounce;
   int _seq = 0;
 
@@ -190,6 +229,25 @@ class MeetingsCalendarCubit extends Cubit<MeetingsCalendarState> {
 
   Future<void> today() => selectDay(_now());
 
+  /// Switches between month, week and agenda. All three show the selected
+  /// day's month, which the loaded range always covers (a week included:
+  /// the range reaches a week past both month ends).
+  void setMode(CalendarMode mode) {
+    if (mode != state.mode) emit(state.copyWith(mode: mode));
+  }
+
+  /// Previous / next page of the current view: a month, or a week in the
+  /// week view.
+  Future<void> shift(int delta) => state.mode == CalendarMode.week
+      ? selectDay(
+          DateTime(
+            state.selectedDay.year,
+            state.selectedDay.month,
+            state.selectedDay.day + 7 * delta,
+          ),
+        )
+      : shiftMonth(delta);
+
   /// Global calendar: switch between invited-only and everything visible.
   Future<void> setScope(MeetingScope scope) async {
     if (scope == state.scope) return;
@@ -209,10 +267,23 @@ class MeetingsCalendarCubit extends Cubit<MeetingsCalendarState> {
     await load();
   }
 
+  /// A call went live or ended (or the personal stream had a gap): the
+  /// live badges are out of date. A ring may be for a meeting created
+  /// elsewhere since the calendar loaded.
+  void _onMeEvent(MeEvent e) {
+    if (e is MeetingLiveChanged || e is MeetingRing || e is MeEventsGap) {
+      _reloadSoon();
+    }
+  }
+
   void _onEvent(LiveEvent e) {
     final ev = e.payload['event'];
     final relevant = e.isControl || (ev is String && ev.startsWith('meeting.'));
     if (!relevant) return;
+    _reloadSoon();
+  }
+
+  void _reloadSoon() {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 300), () {
       if (!isClosed) unawaited(load());
@@ -223,6 +294,7 @@ class MeetingsCalendarCubit extends Cubit<MeetingsCalendarState> {
   Future<void> close() async {
     _debounce?.cancel();
     await _sub?.cancel();
+    await _meSub?.cancel();
     return super.close();
   }
 }

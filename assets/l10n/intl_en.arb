@@ -5317,6 +5317,214 @@
       }
     }
   },
+  "recurrenceNone": "Does not repeat",
+  "@recurrenceNone": {
+    "description": "Repeat menu: one-off meeting."
+  },
+  "recurrenceDaily": "Daily",
+  "@recurrenceDaily": {
+    "description": "Repeat menu entry."
+  },
+  "recurrenceWeekly": "Weekly",
+  "@recurrenceWeekly": {
+    "description": "Repeat menu entry."
+  },
+  "recurrenceMonthly": "Monthly",
+  "@recurrenceMonthly": {
+    "description": "Repeat menu entry."
+  },
+  "recurrenceCustom": "Custom…",
+  "@recurrenceCustom": {
+    "description": "Repeat menu entry: custom rule."
+  },
+  "recurrenceEvery": "Every",
+  "@recurrenceEvery": {
+    "description": "Custom repeat: label before the interval."
+  },
+  "recurrenceUnitDays": "days",
+  "@recurrenceUnitDays": {
+    "description": "Custom repeat unit."
+  },
+  "recurrenceUnitWeeks": "weeks",
+  "@recurrenceUnitWeeks": {
+    "description": "Custom repeat unit."
+  },
+  "recurrenceUnitMonths": "months",
+  "@recurrenceUnitMonths": {
+    "description": "Custom repeat unit."
+  },
+  "recurrenceEnds": "Ends",
+  "@recurrenceEnds": {
+    "description": "Custom repeat: how the series ends."
+  },
+  "recurrenceEndNever": "Never",
+  "@recurrenceEndNever": {
+    "description": "Series never ends."
+  },
+  "recurrenceEndOn": "On",
+  "@recurrenceEndOn": {
+    "description": "Series ends on a date."
+  },
+  "recurrenceEndAfter": "After",
+  "@recurrenceEndAfter": {
+    "description": "Series ends after a number of meetings."
+  },
+  "recurrenceOccurrences": "occurrences",
+  "@recurrenceOccurrences": {
+    "description": "After the occurrence count."
+  },
+  "recurrenceEveryDays": "{n, plural, other{Every {n} days}}",
+  "@recurrenceEveryDays": {
+    "description": "Repeat summary, daily.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "recurrenceEveryWeeks": "{n, plural, other{Every {n} weeks}}",
+  "@recurrenceEveryWeeks": {
+    "description": "Repeat summary, weekly.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "recurrenceEveryMonths": "{n, plural, other{Every {n} months}}",
+  "@recurrenceEveryMonths": {
+    "description": "Repeat summary, monthly.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "recurrenceOnDays": "on {days}",
+  "@recurrenceOnDays": {
+    "description": "Repeat summary: the weekdays.",
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "recurrenceOnDayOfMonth": "on day {day}",
+  "@recurrenceOnDayOfMonth": {
+    "description": "Repeat summary: day of the month.",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "recurrenceUntil": "until {date}",
+  "@recurrenceUntil": {
+    "description": "Repeat summary: last date.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "recurrenceTimes": "{n, plural, =1{once} other{{n} times}}",
+  "@recurrenceTimes": {
+    "description": "Repeat summary: number of meetings.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "recurrenceSeries": "Repeats",
+  "@recurrenceSeries": {
+    "description": "Badge / label: the meeting is part of a repeating series."
+  },
+  "seriesEditTitle": "Edit recurring meeting",
+  "@seriesEditTitle": {
+    "description": "Dialog title: editing a meeting of a series."
+  },
+  "seriesDeleteTitle": "Delete recurring meeting",
+  "@seriesDeleteTitle": {
+    "description": "Dialog title: deleting a meeting of a series."
+  },
+  "seriesThisMeeting": "This meeting",
+  "@seriesThisMeeting": {
+    "description": "Choice: only this occurrence."
+  },
+  "seriesThisAndFollowing": "This and following meetings",
+  "@seriesThisAndFollowing": {
+    "description": "Choice: this and later occurrences."
+  },
+  "meetingErrRecurrence": "This repeat rule is not valid.",
+  "@meetingErrRecurrence": {
+    "description": "The repeat rule was refused."
+  },
+  "meetingErrRecurrenceRule": "A change to how the meeting repeats applies to this and the following meetings.",
+  "@meetingErrRecurrenceRule": {
+    "description": "A rule change needs this and following."
+  },
+  "meetingErrRecurrenceDate": "The date can only be changed for this meeting alone, not together with the following ones or the repeat rule.",
+  "@meetingErrRecurrenceDate": {
+    "description": "A date change works for this meeting only."
+  },
+  "meetingsViewMonth": "Month",
+  "@meetingsViewMonth": {
+    "description": "Calendar view switch."
+  },
+  "meetingsViewWeek": "Week",
+  "@meetingsViewWeek": {
+    "description": "Calendar view switch."
+  },
+  "meetingsViewAgenda": "Agenda",
+  "@meetingsViewAgenda": {
+    "description": "Calendar view switch: list."
+  },
+  "meetingsPreviousWeek": "Previous week",
+  "@meetingsPreviousWeek": {
+    "description": "Tooltip: previous week."
+  },
+  "meetingsNextWeek": "Next week",
+  "@meetingsNextWeek": {
+    "description": "Tooltip: next week."
+  },
+  "meetingsNoneInMonth": "No meetings this month.",
+  "@meetingsNoneInMonth": {
+    "description": "Agenda: no meetings in the month."
+  },
+  "callRingTitle": "{title} is starting",
+  "@callRingTitle": {
+    "description": "Ring popup / notification title.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "callRingBody": "The meeting starts now. Join the call?",
+  "@callRingBody": {
+    "description": "Ring popup / notification text."
+  },
+  "callRingEnableNotifications": "Enable call notifications",
+  "@callRingEnableNotifications": {
+    "description": "Ring popup: allow browser notifications for calls."
+  },
+  "callLobbyRequest": "{name} is waiting to join {title}",
+  "@callLobbyRequest": {
+    "description": "Snackbar: a guest waits in the lobby of a meeting the user hosts.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "callLobbyOpen": "Open",
+  "@callLobbyOpen": {
+    "description": "Snackbar action: open the meeting's call."
+  },
   "meetingParticipantsCount": "{count, plural, =1{1 person} other{{count} people}}",
   "@meetingParticipantsCount": {
     "description": "Number of people invited to a meeting.",
@@ -5799,6 +6007,145 @@
         "type": "int"
       }
     }
+  },
+  "callLobbyTitle": "{count, plural, =1{1 waiting in the lobby} other{{count} waiting in the lobby}}",
+  "@callLobbyTitle": {
+    "description": "Lobby section heading in the participants panel.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "callLobbyAdmit": "Admit",
+  "@callLobbyAdmit": {
+    "description": "Button: let a waiting guest into the call."
+  },
+  "callLobbyDeny": "Deny",
+  "@callLobbyDeny": {
+    "description": "Button: refuse a waiting guest."
+  },
+  "callLobbyAdmitAll": "Admit all",
+  "@callLobbyAdmitAll": {
+    "description": "Button: let every waiting guest in."
+  },
+  "callLobbyArrived": "{name} is waiting in the lobby",
+  "@callLobbyArrived": {
+    "description": "Snackbar for moderators when a guest enters the lobby.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "guestJoinTitle": "Join the meeting",
+  "@guestJoinTitle": {
+    "description": "Heading of the public guest join page."
+  },
+  "guestStartsAt": "Starts {time}",
+  "@guestStartsAt": {
+    "description": "When the meeting starts, on the guest join page.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "guestJoinAsGuest": "You join as a guest — no account needed.",
+  "@guestJoinAsGuest": {
+    "description": "Explains on the join page that no account is needed."
+  },
+  "guestNameLabel": "Your name",
+  "@guestNameLabel": {
+    "description": "Label of the guest's name field."
+  },
+  "guestNameHelper": "Others in the call see this name.",
+  "@guestNameHelper": {
+    "description": "Helper text under the guest's name field."
+  },
+  "guestNameInvalid": "Enter a name of 1 to 60 characters.",
+  "@guestNameInvalid": {
+    "description": "Validation error of the guest's name."
+  },
+  "guestChangeName": "Change name",
+  "@guestChangeName": {
+    "description": "Button on the device step: back to the name."
+  },
+  "guestLinkInvalid": "This link is invalid or has expired. Ask the host for a new one.",
+  "@guestLinkInvalid": {
+    "description": "Join page for an unknown or replaced guest code."
+  },
+  "guestCallsUnavailable": "Calls are not available on this server.",
+  "@guestCallsUnavailable": {
+    "description": "Join page when the server has no calls configured."
+  },
+  "guestLoadFailed": "Could not load the meeting. Check your connection and try again.",
+  "@guestLoadFailed": {
+    "description": "Join page when the meeting could not be loaded."
+  },
+  "guestLobbyWaiting": "Waiting for the host to let you in…",
+  "@guestLobbyWaiting": {
+    "description": "Lobby screen while the guest waits to be admitted."
+  },
+  "guestLobbyHint": "Keep this page open. You join as soon as a host admits you.",
+  "@guestLobbyHint": {
+    "description": "Hint under the lobby message."
+  },
+  "guestRejected": "A host declined your request to join.",
+  "@guestRejected": {
+    "description": "Shown when a host declined the guest."
+  },
+  "guestRequestExpired": "Your request expired. Please try again.",
+  "@guestRequestExpired": {
+    "description": "Shown when the lobby request is gone."
+  },
+  "guestRejoin": "Rejoin",
+  "@guestRejoin": {
+    "description": "Button after leaving: join the call again."
+  },
+  "guestRateLimited": "Too many attempts. Wait a minute and try again.",
+  "@guestRateLimited": {
+    "description": "Join request refused for too many attempts."
+  },
+  "guestLobbyFull": "Too many guests are waiting. Try again in a few minutes.",
+  "@guestLobbyFull": {
+    "description": "Join request refused because the lobby is full."
+  },
+  "callRecording": "Recording",
+  "@callRecording": {
+    "description": "Indicator in the call header while the call is recorded."
+  },
+  "callRecordStart": "Start recording",
+  "@callRecordStart": {
+    "description": "Button/tooltip: start recording the call."
+  },
+  "callRecordStop": "Stop recording",
+  "@callRecordStop": {
+    "description": "Button/tooltip: stop recording the call."
+  },
+  "callRecordingStarted": "This call is being recorded",
+  "@callRecordingStarted": {
+    "description": "Snackbar when the call starts being recorded (or already is, on joining)."
+  },
+  "callErrRecordingUnavailable": "Recording is not set up on this server. A superadmin can enable it.",
+  "@callErrRecordingUnavailable": {
+    "description": "Starting a recording failed: not set up."
+  },
+  "callErrRecordingRunning": "The call is already being recorded.",
+  "@callErrRecordingRunning": {
+    "description": "Starting a recording failed: one runs already."
+  },
+  "adminCallsRecording": "Recording",
+  "@adminCallsRecording": {
+    "description": "Switch on the admin Calls page: allow recording."
+  },
+  "adminCallsRecordingHelp": "Lets hosts record calls into the meeting. Needs LiveKit Egress, see docs/MEETINGS_CALLS.md.",
+  "@adminCallsRecordingHelp": {
+    "description": "Help under the recording switch."
+  },
+  "adminCallsRecordingNoFolder": "The server has no recordings folder (INTELLIPILOT_RECORDINGS_DIR), so recording cannot work.",
+  "@adminCallsRecordingNoFolder": {
+    "description": "Warning: the server has no recordings folder."
   },
   "adminSettingsCallsDesc": "Audio and video calls in meetings (LiveKit server)",
   "@adminSettingsCallsDesc": {

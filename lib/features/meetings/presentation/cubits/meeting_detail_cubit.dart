@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intellipilot/core/error/app_failure.dart';
 import 'package:intellipilot/core/io/file_picker.dart';
+import 'package:intellipilot/core/network/sse/me_events_service.dart';
 import 'package:intellipilot/core/network/sse/project_events_service.dart';
 import 'package:intellipilot/core/result/result.dart';
 import 'package:intellipilot/features/activity/data/dtos/activity_dtos.dart';
@@ -49,10 +50,26 @@ class MeetingDetailCubit extends Cubit<MeetingDetailState> {
     required this.meetingId,
     ProjectEventsService? events,
     CallRepository? calls,
+    Stream<MeEvent>? meEvents,
   }) : _repo = repo,
        _events = events,
        _calls = calls,
-       super(const MeetingDetailLoading());
+       super(const MeetingDetailLoading()) {
+    _meSub = meEvents?.listen(_onMeEvent);
+  }
+
+  StreamSubscription<MeEvent>? _meSub;
+
+  /// The call of this meeting went live or ended: refresh its live state
+  /// (meetings without a project have no project feed to say so).
+  void _onMeEvent(MeEvent e) {
+    final relevant = switch (e) {
+      MeetingLiveChanged(:final meetingId) => meetingId == this.meetingId,
+      MeEventsGap() => true,
+      _ => false,
+    };
+    if (relevant && meeting != null) unawaited(load(quiet: true));
+  }
 
   final MeetingsRepository _repo;
   final CallRepository? _calls;
@@ -120,8 +137,12 @@ class MeetingDetailCubit extends Cubit<MeetingDetailState> {
     return failure;
   }
 
-  /// Applies [body] under the meeting's current revision.
-  Future<AppFailure?> update(UpdateMeetingRequest body) {
+  /// Applies [body] under the meeting's current revision — to this
+  /// occurrence only, or ([MeetingApply.following]) to the later ones too.
+  Future<AppFailure?> update(
+    UpdateMeetingRequest body, {
+    MeetingApply apply = MeetingApply.thisMeeting,
+  }) {
     final current = meeting;
     if (current == null) return Future.value(const UnknownFailure());
     return _write(
@@ -129,6 +150,7 @@ class MeetingDetailCubit extends Cubit<MeetingDetailState> {
         meetingId,
         body: body,
         etag: current.etag,
+        apply: apply,
       ),
     );
   }
@@ -161,9 +183,12 @@ class MeetingDetailCubit extends Cubit<MeetingDetailState> {
     return failure;
   }
 
-  /// Deletes the whole meeting (and its files).
-  Future<AppFailure?> deleteMeeting() async {
-    final res = await _repo.delete(meetingId);
+  /// Deletes the whole meeting (and its files) — with
+  /// [MeetingApply.following], the later occurrences of its series too.
+  Future<AppFailure?> deleteMeeting({
+    MeetingApply apply = MeetingApply.thisMeeting,
+  }) async {
+    final res = await _repo.delete(meetingId, apply: apply);
     final failure = res.failureOrNull;
     if (failure == null && !isClosed) emit(const MeetingDetailDeleted());
     return failure;
@@ -221,6 +246,7 @@ class MeetingDetailCubit extends Cubit<MeetingDetailState> {
   @override
   Future<void> close() async {
     await _sub?.cancel();
+    await _meSub?.cancel();
     return super.close();
   }
 }

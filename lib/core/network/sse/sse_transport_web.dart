@@ -36,6 +36,8 @@ Stream<SseFrame> connectSse(Uri url, {String? bearerToken}) {
 
   forward('change');
   forward('resync');
+  // The personal stream (`/me/events`) names its frames `event`.
+  forward('event');
   source.onerror = ((web.Event e) {
     source.close();
     if (!controller.isClosed) unawaited(controller.close());

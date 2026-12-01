@@ -11,11 +11,14 @@ import 'package:intellipilot/core/network/server_endpoint.dart';
 import 'package:intellipilot/core/result/result.dart';
 import 'package:intellipilot/core/storage/hive_boxes.dart';
 import 'package:intellipilot/features/auth/data/dtos/auth_dtos.dart';
+import 'package:intellipilot/features/calls/domain/guest_repository.dart';
+import 'package:intellipilot/features/calls/presentation/call_support.dart';
 import 'package:intellipilot/features/projects/data/dtos/project_dtos.dart';
 import 'package:intellipilot/features/projects/domain/projects_repository.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/calls/call_fakes.dart';
 import '../../helpers/fake_auth_repository.dart';
 
 /// Enough of a projects repository for /projects to render. The guard is what
@@ -71,6 +74,41 @@ void main() {
       expect(find.text('Sign in'), findsWidgets);
     },
   );
+
+  testWidgets('a guest join link opens without signing in', (tester) async {
+    debugCallsSupportedOverride = true;
+    addTearDown(() => debugCallsSupportedOverride = null);
+    getIt.registerSingleton<GuestRepository>(
+      FakeGuestRepository()..info = Err(coded('invalid_code', 404)),
+    );
+    final session = getIt<SessionBloc>();
+    session.add(const SessionLogoutRequested(callBackend: false));
+    await tester.pump();
+
+    final router = buildRouter(session: session)
+      ..go(Routes.guestJoinFor('bcd-fghj-kmn'));
+    await tester.pumpWidget(
+      MultiBlocProvider(
+        providers: [
+          BlocProvider<ThemeCubit>.value(value: getIt<ThemeCubit>()),
+          BlocProvider<LocaleCubit>.value(value: getIt<LocaleCubit>()),
+          BlocProvider<WeekStartCubit>.value(value: getIt<WeekStartCubit>()),
+        ],
+        child: MaterialApp.router(
+          routerConfig: router,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      router.routerDelegate.currentConfiguration.uri.path,
+      '/join/bcd-fghj-kmn',
+    );
+    expect(find.byKey(const Key('guest-invalid')), findsOneWidget);
+  });
 
   testWidgets(
     'an unauthenticated user can reach the connect wizard from login',

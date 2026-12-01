@@ -1,0 +1,170 @@
+<!doctype html>
+<!--
+  Call recording layout, rendered by LiveKit Egress (room composite with a
+  custom base URL). Egress opens this page with `?url=<server>&token=<token>`
+  and records what it shows and plays:
+
+  * every participant's audio, mixed;
+  * the shared screen, full frame, when someone shares;
+  * otherwise the instance's logo and name (branding settings).
+
+  Camera video is never subscribed, so recording stays light. The page tells
+  Egress to start with the console line START_RECORDING once connected, and
+  to stop with END_RECORDING when the room closes.
+
+  livekit-client is vendored (Apache-2.0, https://github.com/livekit/client-sdk-js)
+  so recording works without access to a CDN.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recording</title>
+  <style>
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #101418;
+      color: #eef1f5;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    #brand {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3vh;
+    }
+    #brand img {
+      width: 22vh;
+      height: 22vh;
+      object-fit: contain;
+    }
+    #brand h1 {
+      margin: 0;
+      font-size: 6vh;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+    #screen {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #000;
+      display: none;
+    }
+    body.sharing #screen { display: block; }
+    body.sharing #brand { display: none; }
+  </style>
+</head>
+<body>
+  <div id="brand">
+    <img id="logo" alt="" src="/icons/Icon-512.png">
+    <h1 id="name">IntelliPilot</h1>
+  </div>
+  <video id="screen" autoplay playsinline muted></video>
+  <div id="audio" hidden></div>
+  <script src="livekit-client-2.26.0.umd.js"></script>
+  <script>
+    (async () => {
+      const { Room, RoomEvent, Track } = LivekitClient;
+      const params = new URLSearchParams(location.search);
+      const url = params.get('url');
+      const token = params.get('token');
+      const screenEl = document.getElementById('screen');
+      const audioBox = document.getElementById('audio');
+
+      // Branding: name and logo from the instance settings; the bundled
+      // ones when none are set or the request fails.
+      try {
+        const res = await fetch('/api/v1/auth/config', { credentials: 'omit' });
+        if (res.ok) {
+          const cfg = await res.json();
+          if (cfg.app_name) document.getElementById('name').textContent = cfg.app_name;
+          if (cfg.has_custom_icon) {
+            const v = encodeURIComponent(cfg.app_icon_updated_at || '');
+            document.getElementById('logo').src = '/api/v1/branding/icon?v=' + v;
+          }
+        }
+      } catch (e) {
+        console.warn('branding unavailable', e);
+      }
+
+      if (!url || !token) {
+        console.error('missing url or token');
+        return;
+      }
+
+      const room = new Room({ adaptiveStream: false, dynacast: false });
+      // The screen share currently shown, newest first wins.
+      let shown = null;
+
+      const isScreen = (pub) => pub.source === Track.Source.ScreenShare;
+      const isAudio = (pub) => pub.kind === Track.Kind.Audio;
+
+      function wanted(pub) {
+        return isAudio(pub) || isScreen(pub);
+      }
+
+      function subscribe(pub) {
+        if (wanted(pub) && !pub.isSubscribed) pub.setSubscribed(true);
+      }
+
+      function showScreen(track) {
+        shown = track;
+        track.attach(screenEl);
+        document.body.classList.add('sharing');
+      }
+
+      // After a share ends, show another one still running, else the logo.
+      function pickScreen() {
+        for (const p of room.remoteParticipants.values()) {
+          for (const pub of p.trackPublications.values()) {
+            if (isScreen(pub) && pub.track && pub.track.kind === Track.Kind.Video) {
+              showScreen(pub.track);
+              return;
+            }
+          }
+        }
+        shown = null;
+        screenEl.srcObject = null;
+        document.body.classList.remove('sharing');
+      }
+
+      room
+        .on(RoomEvent.TrackPublished, (pub) => subscribe(pub))
+        .on(RoomEvent.TrackSubscribed, (track, pub) => {
+          if (track.kind === Track.Kind.Audio) {
+            audioBox.appendChild(track.attach());
+          } else if (isScreen(pub)) {
+            showScreen(track);
+          }
+        })
+        .on(RoomEvent.TrackUnsubscribed, (track, pub) => {
+          track.detach().forEach((el) => {
+            if (el !== screenEl) el.remove();
+          });
+          if (track === shown) pickScreen();
+        })
+        .on(RoomEvent.Disconnected, () => console.log('END_RECORDING'));
+
+      try {
+        await room.connect(url, token, { autoSubscribe: false });
+      } catch (e) {
+        console.error('could not connect', e);
+        return;
+      }
+      for (const p of room.remoteParticipants.values()) {
+        for (const pub of p.trackPublications.values()) subscribe(pub);
+      }
+      console.log('START_RECORDING');
+    })();
+  </script>
+</body>
+</html>

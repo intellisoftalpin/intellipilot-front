@@ -18,6 +18,14 @@ abstract interface class CallRepository {
     CallModerationRequest request,
   );
 
+  /// Starts ([start]) or stops the call's recording (moderators). Starting
+  /// answers the new recording, stopping null. Fails with a
+  /// [ConflictFailure] coded `recording_unavailable` or `recording_running`.
+  Future<Result<CallRecording?, AppFailure>> setRecording(
+    String meetingId, {
+    required bool start,
+  });
+
   /// The current call's chat so far (for someone joining late).
   Future<Result<List<CallChatMessage>, AppFailure>> chat(String meetingId);
 
@@ -26,6 +34,17 @@ abstract interface class CallRepository {
     String meetingId,
     String text,
   );
+
+  /// Guests waiting in the lobby, oldest first (moderators).
+  Future<Result<List<CallLobbyRequest>, AppFailure>> lobby(String meetingId);
+
+  /// Admits or rejects a waiting guest (moderators). Fails with a
+  /// [NotFoundFailure] when the request is gone (decided or abandoned).
+  Future<Result<Unit, AppFailure>> decideLobby(
+    String meetingId,
+    String requestId, {
+    required bool admit,
+  });
 
   /// Replaces the meeting's guest code; returns the new one.
   Future<Result<String, AppFailure>> regenerateGuestCode(String meetingId);

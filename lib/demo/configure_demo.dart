@@ -9,9 +9,11 @@ import 'package:intellipilot/core/network/api_client.dart';
 import 'package:intellipilot/core/network/api_config.dart';
 import 'package:intellipilot/core/network/cookie_setup.dart';
 import 'package:intellipilot/core/network/server_endpoint.dart';
+import 'package:intellipilot/core/network/sse/me_events_service.dart';
 import 'package:intellipilot/core/storage/hive_boxes.dart';
 import 'package:intellipilot/core/utils/uuid_gen.dart';
 import 'package:intellipilot/demo/demo_call_repository.dart';
+import 'package:intellipilot/demo/demo_guest_repository.dart';
 import 'package:intellipilot/demo/demo_meetings_repository.dart';
 import 'package:intellipilot/demo/demo_repositories.dart';
 import 'package:intellipilot/demo/demo_store.dart';
@@ -24,6 +26,7 @@ import 'package:intellipilot/features/board/domain/board_repository.dart';
 import 'package:intellipilot/features/calls/data/livekit_call_media.dart';
 import 'package:intellipilot/features/calls/domain/call_media.dart';
 import 'package:intellipilot/features/calls/domain/call_repository.dart';
+import 'package:intellipilot/features/calls/domain/guest_repository.dart';
 import 'package:intellipilot/features/catalog/domain/catalog_repository.dart';
 import 'package:intellipilot/features/docs/domain/docs_repository.dart';
 import 'package:intellipilot/features/links/domain/links_repository.dart';
@@ -127,6 +130,9 @@ Future<void> configureDemoDependencies() async {
     )
     ..registerLazySingleton<MeetingsRepository>(DemoMeetingsRepository.new)
     ..registerLazySingleton<CallRepository>(DemoCallRepository.new)
+    ..registerLazySingleton<GuestRepository>(DemoGuestRepository.new)
+    // No server to stream from: nothing rings in demo mode.
+    ..registerLazySingleton<MeEventsService>(MeEventsService.disabled)
     ..registerFactory<CallMedia>(LiveKitCallMedia.new)
     ..registerLazySingleton<ProjectAccessCache>(
       () => ProjectAccessCache(

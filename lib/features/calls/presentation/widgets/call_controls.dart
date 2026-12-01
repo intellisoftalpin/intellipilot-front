@@ -73,6 +73,21 @@ class CallControls extends StatelessWidget {
                           ? () => unawaited(cubit.toggleScreenShare())
                           : null,
                     ),
+                  if (s.canModerate && s.recordingAvailable)
+                    _Toggle(
+                      key: const Key('call-record'),
+                      on: s.recordingActive,
+                      highlightOn: true,
+                      onIcon: Icons.stop_circle_outlined,
+                      offIcon: Icons.fiber_manual_record_outlined,
+                      tooltip: s.recordingActive
+                          ? t.callRecordStop
+                          : t.callRecordStart,
+                      busy: s.recordingBusy,
+                      onPressed: live && !s.recordingStopping
+                          ? () => unawaited(cubit.toggleRecording())
+                          : null,
+                    ),
                   _Toggle(
                     key: const Key('call-hand'),
                     on: s.handRaised,
@@ -90,7 +105,10 @@ class CallControls extends StatelessWidget {
                     icon: Icons.people_outline,
                     tooltip: t.callParticipantsTitle,
                     selected: s.panel == CallPanel.participants,
-                    badge: s.handQueue.isEmpty ? null : '${s.handQueue.length}',
+                    // Raised hands plus guests waiting in the lobby.
+                    badge: s.handQueue.isEmpty && s.lobby.isEmpty
+                        ? null
+                        : '${s.handQueue.length + s.lobby.length}',
                     onPressed: () => cubit.togglePanel(CallPanel.participants),
                   ),
                   _PanelButton(

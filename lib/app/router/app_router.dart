@@ -26,6 +26,7 @@ import 'package:intellipilot/features/board/presentation/board_resolver.dart';
 import 'package:intellipilot/features/board/presentation/boards_gallery_page.dart';
 import 'package:intellipilot/features/board/presentation/my_issues_page.dart';
 import 'package:intellipilot/features/calls/presentation/call_page.dart';
+import 'package:intellipilot/features/calls/presentation/guest_join_page.dart';
 import 'package:intellipilot/features/connect/presentation/connect_page.dart';
 import 'package:intellipilot/features/docs/presentation/docs_page.dart';
 import 'package:intellipilot/features/docs/presentation/wiki_overview_page.dart';
@@ -104,6 +105,10 @@ abstract class Routes {
   /// Meetings across every project, plus meetings without a project.
   static const meetings = '/meetings';
   static const acceptInvitation = '/i';
+
+  /// The public page a guest opens to join a meeting's call by its code.
+  static const guestJoin = '/join';
+  static String guestJoinFor(String code) => '$guestJoin/$code';
   // Platform-admin (V011) — only superadmins should reach these; the
   // backend gates the API with 403, and the SPA hides the nav entry for
   // non-admins, but no router-level redirect today.
@@ -273,6 +278,15 @@ GoRouter buildRouter({required SessionBloc session}) {
           key: ValueKey(state.pathParameters['meetingId']),
           meetingId: state.pathParameters['meetingId']!,
           contextProjectId: state.uri.queryParameters['project'],
+        ),
+      ),
+      // A guest's way into a call: public, full screen, no shell.
+      GoRoute(
+        path: '${Routes.guestJoin}/:code',
+        name: 'guest_join',
+        builder: (context, state) => GuestJoinPage(
+          key: ValueKey(state.pathParameters['code']),
+          code: state.pathParameters['code']!,
         ),
       ),
       // Authenticated routes share the app shell (top bar + project rail).
@@ -673,7 +687,9 @@ GoRouter buildRouter({required SessionBloc session}) {
 
 String? _guard(SessionState session, GoRouterState routerState) {
   final loc = routerState.matchedLocation;
-  final isPublic = _publicRoutes.contains(loc);
+  // Guests join without an account; signed-in users see the same page.
+  final isPublic =
+      _publicRoutes.contains(loc) || loc.startsWith('${Routes.guestJoin}/');
 
   // A deliberate "add another account" run: the user is signed in and is
   // *supposed* to see the wizard. Desktop/mobile only — web holds a single

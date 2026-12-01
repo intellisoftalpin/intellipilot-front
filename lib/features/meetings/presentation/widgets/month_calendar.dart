@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:intellipilot/features/meetings/data/dtos/meeting_dtos.dart';
+import 'package:intellipilot/features/meetings/presentation/meeting_format.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -64,7 +65,12 @@ class MonthCalendar extends StatelessWidget {
       if (sa == null && sb != null) return -1;
       if (sa != null && sb == null) return 1;
       if (sa != null && sb != null) {
-        final c = sa.compareTo(sb);
+        // Instants when known: meetings planned in different zones.
+        final ia = a.startsAt;
+        final ib = b.startsAt;
+        final c = ia != null && ib != null
+            ? ia.compareTo(ib)
+            : sa.compareTo(sb);
         if (c != 0) return c;
       }
       return a.title.toLowerCase().compareTo(b.title.toLowerCase());
@@ -621,15 +627,23 @@ class _MeetingChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final start = meeting.startTime;
+    final span = meetingLocalSpan(
+      startsAt: meeting.startsAt,
+      start: meeting.startTime,
+      end: meeting.endTime,
+    );
+    // The viewer's local time; the entered one without an instant.
+    final start = span == null ? meeting.startTime?.wire : hhmm(span.$1);
+    final end = span == null
+        ? meeting.endTime?.wire
+        : (span.$2 == null ? null : hhmm(span.$2!));
     final fg = dimmed ? scheme.onSurfaceVariant : scheme.onSurface;
     final style = theme.textTheme.labelSmall?.copyWith(color: fg, height: 1.1);
-    final end = meeting.endTime;
     final when = start == null
         ? ''
         : end == null
-        ? '${start.wire} '
-        : '${start.wire}–${end.wire} ';
+        ? '$start '
+        : '$start–$end ';
     return Tooltip(
       message: '$when${meeting.title}',
       waitDuration: const Duration(milliseconds: 400),
@@ -655,9 +669,18 @@ class _MeetingChip extends StatelessWidget {
                   ),
                   const SizedBox(width: 3),
                 ],
+                if (meeting.isRecurring) ...[
+                  Icon(
+                    Icons.repeat,
+                    key: Key('meetings-chip-repeat-${meeting.id}'),
+                    size: 10,
+                    color: fg,
+                  ),
+                  const SizedBox(width: 2),
+                ],
                 if (start != null) ...[
                   Text(
-                    start.wire,
+                    start,
                     style: style?.copyWith(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(width: 4),

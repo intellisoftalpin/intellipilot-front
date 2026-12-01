@@ -30,6 +30,12 @@ class DemoCallRepository implements CallRepository {
   ) async => const Err(_disabled);
 
   @override
+  Future<Result<CallRecording?, AppFailure>> setRecording(
+    String meetingId, {
+    required bool start,
+  }) async => const Err(_disabled);
+
+  @override
   Future<Result<List<CallChatMessage>, AppFailure>> chat(
     String meetingId,
   ) async => const Ok([]);
@@ -39,6 +45,18 @@ class DemoCallRepository implements CallRepository {
     String meetingId,
     String text,
   ) async => const Err(_disabled);
+
+  @override
+  Future<Result<List<CallLobbyRequest>, AppFailure>> lobby(
+    String meetingId,
+  ) async => const Ok([]);
+
+  @override
+  Future<Result<Unit, AppFailure>> decideLobby(
+    String meetingId,
+    String requestId, {
+    required bool admit,
+  }) async => const Err(_disabled);
 
   @override
   Future<Result<String, AppFailure>> regenerateGuestCode(

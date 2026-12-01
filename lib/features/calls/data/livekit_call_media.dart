@@ -42,6 +42,9 @@ class LiveKitCallMedia implements CallMedia {
   @override
   bool get canSelectSpeaker => !lk.lkPlatformIsMobile();
 
+  @override
+  bool get recording => _room?.isRecording ?? false;
+
   void _emit(CallMediaEvent e) {
     if (!_events.isClosed) _events.add(e);
   }
@@ -115,6 +118,8 @@ class LiveKitCallMedia implements CallMedia {
         _emit(CallDataReceived(topic, Uint8List.fromList(data)));
       case lk.AudioPlaybackStatusChanged(:final isPlaying):
         _emit(CallAudioPlayback(playing: isPlaying));
+      case lk.RoomRecordingStatusChanged(:final activeRecording):
+        _emit(CallRecordingChanged(recording: activeRecording));
       default:
         // Joins, leaves, tracks, mutes, speakers, attributes, names.
         _emit(const CallPeersChanged());
@@ -137,6 +142,7 @@ class LiveKitCallMedia implements CallMedia {
     if (!room.canPlaybackAudio) {
       _emit(const CallAudioPlayback(playing: false));
     }
+    if (room.isRecording) _emit(const CallRecordingChanged(recording: true));
   }
 
   @override

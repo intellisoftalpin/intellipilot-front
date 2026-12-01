@@ -17,6 +17,7 @@ import 'package:intellipilot/core/network/api_config.dart';
 import 'package:intellipilot/core/network/cookie_setup.dart';
 import 'package:intellipilot/core/network/server_connection_service.dart';
 import 'package:intellipilot/core/network/server_endpoint.dart';
+import 'package:intellipilot/core/network/sse/me_events_service.dart';
 import 'package:intellipilot/core/network/sse/project_events_service.dart';
 import 'package:intellipilot/core/network/tls/cert_trust.dart';
 import 'package:intellipilot/core/result/result.dart';
@@ -43,9 +44,11 @@ import 'package:intellipilot/features/board/data/board_repository_impl.dart';
 import 'package:intellipilot/features/board/data/board_snapshot_cache.dart';
 import 'package:intellipilot/features/board/domain/board_repository.dart';
 import 'package:intellipilot/features/calls/data/call_repository_impl.dart';
+import 'package:intellipilot/features/calls/data/guest_repository_impl.dart';
 import 'package:intellipilot/features/calls/data/livekit_call_media.dart';
 import 'package:intellipilot/features/calls/domain/call_media.dart';
 import 'package:intellipilot/features/calls/domain/call_repository.dart';
+import 'package:intellipilot/features/calls/domain/guest_repository.dart';
 import 'package:intellipilot/features/catalog/data/catalog_repository_impl.dart';
 import 'package:intellipilot/features/catalog/domain/catalog_repository.dart';
 import 'package:intellipilot/features/compatibility/domain/compatibility_cubit.dart';
@@ -271,6 +274,9 @@ Future<void> configureDependencies({
   getIt.registerLazySingleton<CallRepository>(
     () => CallRepositoryImpl(getIt<ApiClient>()),
   );
+  getIt.registerLazySingleton<GuestRepository>(
+    () => GuestRepositoryImpl(getIt<ApiClient>()),
+  );
   // One media connection per call screen.
   getIt.registerFactory<CallMedia>(LiveKitCallMedia.new);
   getIt.registerLazySingleton<WikiRepository>(
@@ -325,6 +331,12 @@ Future<void> configureDependencies({
   );
   getIt.registerLazySingleton<ProjectEventsService>(
     () => ProjectEventsService(
+      baseUrl: () => getIt<ApiConfig>().baseUrl,
+      tokenProvider: () => getIt<SessionBloc>().currentAccessToken,
+    ),
+  );
+  getIt.registerLazySingleton<MeEventsService>(
+    () => MeEventsService(
       baseUrl: () => getIt<ApiConfig>().baseUrl,
       tokenProvider: () => getIt<SessionBloc>().currentAccessToken,
     ),
@@ -408,6 +420,7 @@ Future<void> configureForTests({
   MilestonesRepository? milestonesRepository,
   MeetingsRepository? meetingsRepository,
   CallRepository? callRepository,
+  GuestRepository? guestRepository,
   BoardRepository? boardRepository,
   WikiRepository? wikiRepository,
   DocsRepository? docsRepository,
@@ -490,6 +503,9 @@ Future<void> configureForTests({
     )
     ..registerSingleton<CallRepository>(
       callRepository ?? _NoopCallRepository(),
+    )
+    ..registerSingleton<GuestRepository>(
+      guestRepository ?? _NoopGuestRepository(),
     )
     ..registerLazySingleton<ProjectAccessCache>(
       () => ProjectAccessCache(
@@ -651,6 +667,12 @@ class _NoopCallRepository implements CallRepository {
   @override
   dynamic noSuchMethod(Invocation invocation) =>
       throw UnimplementedError('_NoopCallRepository.${invocation.memberName}');
+}
+
+class _NoopGuestRepository implements GuestRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('_NoopGuestRepository.${invocation.memberName}');
 }
 
 class _NoopBoardRepository implements BoardRepository {

@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intellipilot/core/error/app_failure.dart';
 import 'package:intellipilot/core/io/large_upload.dart';
+import 'package:intellipilot/core/network/sse/me_events_service.dart';
 import 'package:intellipilot/core/network/sse/project_events_service.dart';
 import 'package:intellipilot/core/result/result.dart';
 import 'package:intellipilot/features/meetings/data/dtos/meeting_dtos.dart';
+import 'package:intellipilot/features/meetings/presentation/cubits/meeting_detail_cubit.dart';
 import 'package:intellipilot/features/meetings/presentation/cubits/meeting_uploads_cubit.dart';
 import 'package:intellipilot/features/meetings/presentation/cubits/meetings_calendar_cubit.dart';
 
@@ -174,6 +176,74 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 400));
       expect(repo.rangeCalls, hasLength(2));
       await c.close();
+    });
+  });
+
+  group('personal stream', () {
+    test('calls going live or ending refresh the calendar', () async {
+      final repo = FakeMeetingsRepository();
+      final me = StreamController<MeEvent>.broadcast();
+      final c = MeetingsCalendarCubit(
+        repo: repo,
+        meEvents: me.stream,
+        now: () => DateTime(2026, 9, 22),
+      );
+      await c.load();
+      me.add(const LobbyRequested(meetingId: 'm1', title: 't', name: 'n'));
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      expect(repo.rangeCalls, hasLength(1));
+      me
+        ..add(const MeetingLiveChanged('m1', live: true))
+        ..add(const MeetingLiveChanged('m2', live: false));
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      // Debounced into one reload.
+      expect(repo.rangeCalls, hasLength(2));
+      // A ring: maybe a meeting created elsewhere.
+      me.add(const MeetingRing(meetingId: 'm9', title: 'New'));
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      expect(repo.rangeCalls, hasLength(3));
+      await c.close();
+      await me.close();
+    });
+
+    test('the open meeting refreshes when its call goes live', () async {
+      final repo = FakeMeetingsRepository()
+        ..detail = Meeting(
+          id: 'm1',
+          title: 'Standup',
+          date: DateTime(2026, 9, 22),
+          timezone: 'UTC',
+          version: 1,
+          createdAt: DateTime(2026),
+          modifiedAt: DateTime(2026),
+        );
+      final me = StreamController<MeEvent>.broadcast();
+      final c = MeetingDetailCubit(
+        repo: repo,
+        meetingId: 'm1',
+        meEvents: me.stream,
+      );
+      await c.load();
+      expect(c.meeting?.isLive, isFalse);
+      repo.detail = Meeting(
+        id: 'm1',
+        title: 'Standup',
+        date: DateTime(2026, 9, 22),
+        timezone: 'UTC',
+        version: 1,
+        createdAt: DateTime(2026),
+        modifiedAt: DateTime(2026),
+        liveSince: DateTime.utc(2026, 9, 22, 9),
+      );
+      // Another meeting's call: nothing to do.
+      me.add(const MeetingLiveChanged('m2', live: true));
+      await pumpEventQueue();
+      expect(c.meeting?.isLive, isFalse);
+      me.add(const MeetingLiveChanged('m1', live: true));
+      await pumpEventQueue();
+      expect(c.meeting?.isLive, isTrue);
+      await c.close();
+      await me.close();
     });
   });
 

@@ -158,6 +158,7 @@ class DemoMeetingsRepository implements MeetingsRepository {
     String meetingId, {
     required UpdateMeetingRequest body,
     required String etag,
+    MeetingApply apply = MeetingApply.thisMeeting,
   }) async {
     final m = _meetings[meetingId];
     if (m == null) return const Err(NotFoundFailure());
@@ -186,7 +187,10 @@ class DemoMeetingsRepository implements MeetingsRepository {
   }
 
   @override
-  Future<Result<Unit, AppFailure>> delete(String meetingId) async {
+  Future<Result<Unit, AppFailure>> delete(
+    String meetingId, {
+    MeetingApply apply = MeetingApply.thisMeeting,
+  }) async {
     _meetings.remove(meetingId);
     return const Ok(Unit.instance);
   }

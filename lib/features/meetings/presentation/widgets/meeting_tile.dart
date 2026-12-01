@@ -1,4 +1,5 @@
 import 'package:intellipilot/features/meetings/data/dtos/meeting_dtos.dart';
+import 'package:intellipilot/features/meetings/presentation/meeting_format.dart';
 import 'package:intellipilot/features/meetings/presentation/widgets/meeting_call_bar.dart';
 import 'package:intellipilot/features/meetings/presentation/widgets/meeting_project_chip.dart';
 import 'package:intellipilot/features/projects/data/dtos/project_dtos.dart';
@@ -42,17 +43,36 @@ class MeetingTile extends StatelessWidget {
       project,
       hasProject: meeting.projectId != null,
     );
-    final start = meeting.startTime;
-    final end = meeting.endTime;
+    // Shown in the viewer's local time; the meeting's own times and zone
+    // follow when it was planned elsewhere.
+    final span = meetingLocalSpan(
+      startsAt: meeting.startsAt,
+      start: meeting.startTime,
+      end: meeting.endTime,
+    );
+    final startLabel = span == null ? meeting.startTime?.wire : hhmm(span.$1);
+    final endLabel = span == null
+        ? meeting.endTime?.wire
+        : span.$2 == null
+        ? null
+        : hhmm(span.$2!);
     final zoneNote =
-        start != null &&
+        meeting.startTime != null &&
             viewerTimezone != null &&
             meeting.timezone != viewerTimezone
-        ? meeting.timezone
+        ? span == null
+              ? meeting.timezone
+              : '${meetingTimeLabel(t, start: meeting.startTime, end: meeting.endTime)} ${meeting.timezone}'
         : null;
 
     final badges = <Widget>[
       if (meeting.isLive) const MeetingLiveBadge(compact: true),
+      if (meeting.isRecurring)
+        _Badge(
+          key: Key('meeting-tile-repeat-${meeting.id}'),
+          icon: Icons.repeat,
+          label: t.recurrenceSeries,
+        ),
       if (meeting.participantIds.isNotEmpty)
         _Badge(
           icon: Icons.people_outline,
@@ -98,20 +118,20 @@ class MeetingTile extends StatelessWidget {
                           Text(
                             MaterialLocalizations.of(
                               context,
-                            ).formatShortMonthDay(meeting.date),
+                            ).formatShortMonthDay(meetingLocalDay(meeting)),
                             style: theme.textTheme.labelSmall?.copyWith(
                               color: muted,
                             ),
                           ),
                         Text(
-                          start?.wire ?? t.meetingsAllDay,
+                          startLabel ?? t.meetingsAllDay,
                           style: theme.textTheme.labelLarge?.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        if (end != null)
+                        if (endLabel != null)
                           Text(
-                            end.wire,
+                            endLabel,
                             style: theme.textTheme.labelMedium?.copyWith(
                               color: muted,
                             ),
@@ -175,7 +195,7 @@ class MeetingTile extends StatelessWidget {
 }
 
 class _Badge extends StatelessWidget {
-  const _Badge({required this.icon, required this.label});
+  const _Badge({required this.icon, required this.label, super.key});
   final IconData icon;
   final String label;
 

@@ -16,6 +16,7 @@ import 'package:intellipilot/features/calls/presentation/widgets/participant_gri
 import 'package:intellipilot/features/calls/presentation/widgets/participants_panel.dart';
 import 'package:intellipilot/features/calls/presentation/widgets/prejoin_view.dart';
 import 'package:intellipilot/features/calls/presentation/widgets/screen_stage.dart';
+import 'package:intellipilot/features/calls/ring/active_calls.dart';
 import 'package:intellipilot/features/meetings/domain/meetings_repository.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -45,17 +46,55 @@ class CallPage extends StatelessWidget {
         unawaited(c.loadMeeting());
         return c;
       },
-      child: CallView(onExit: () => context.go(back)),
+      child: ActiveCallMarker(
+        meetingId: meetingId,
+        child: CallView(onExit: () => context.go(back)),
+      ),
     );
   }
 }
 
+/// Marks [meetingId]'s call as open in this window while it is shown, so
+/// nothing rings for it.
+class ActiveCallMarker extends StatefulWidget {
+  const ActiveCallMarker({
+    required this.meetingId,
+    required this.child,
+    super.key,
+  });
+
+  final String meetingId;
+  final Widget child;
+
+  @override
+  State<ActiveCallMarker> createState() => _ActiveCallMarkerState();
+}
+
+class _ActiveCallMarkerState extends State<ActiveCallMarker> {
+  @override
+  void initState() {
+    super.initState();
+    ActiveCalls.instance.opened(widget.meetingId);
+  }
+
+  @override
+  void dispose() {
+    ActiveCalls.instance.closed(widget.meetingId);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 /// The call screen for the [CallCubit] above it. [onExit] leaves the screen
-/// (back to the meeting).
+/// (back to the meeting); [exitLabel] names that button ("Back to the
+/// meeting" when null — guests have no meeting page to go back to).
 class CallView extends StatefulWidget {
-  const CallView({required this.onExit, super.key});
+  const CallView({required this.onExit, this.exitLabel, super.key});
 
   final VoidCallback onExit;
+  final String? exitLabel;
 
   @override
   State<CallView> createState() => _CallViewState();
@@ -80,6 +119,10 @@ class _CallViewState extends State<CallView> {
   void _onNotice(CallNotice n) {
     if (!mounted) return;
     final t = AppLocalizations.of(context);
+    if (n is CallLobbyWaiting) {
+      _onLobbyWaiting(t, n.request);
+      return;
+    }
     final text = switch (n) {
       CallMutedByHost(:final source) =>
         source == CallTrackSource.camera
@@ -91,10 +134,33 @@ class _CallViewState extends State<CallView> {
         kind,
       ),
       CallActionFailed(:final failure) => callFailureMessage(t, failure),
+      CallRecordingStarted() => t.callRecordingStarted,
+      CallLobbyWaiting() => '',
     };
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  /// "Ann is waiting in the lobby" with a quick "Admit".
+  void _onLobbyWaiting(AppLocalizations t, CallLobbyRequest request) {
+    final cubit = context.read<CallCubit>();
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          key: const Key('call-lobby-snackbar'),
+          content: Text(t.callLobbyArrived(request.name)),
+          duration: const Duration(seconds: 8),
+          // It covers the controls: let it go even though it has an action.
+          persist: false,
+          action: SnackBarAction(
+            label: t.callLobbyAdmit,
+            onPressed: () =>
+                unawaited(cubit.decideLobby(request.id, admit: true)),
+          ),
+        ),
+      );
   }
 
   Future<void> _leave() async {
@@ -135,6 +201,7 @@ class _CallViewState extends State<CallView> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
+    final exitLabel = widget.exitLabel ?? t.callBackToMeeting;
     return BlocConsumer<CallCubit, CallViewState>(
       listenWhen: (a, b) => a.phase != b.phase,
       listener: (context, s) {
@@ -153,7 +220,7 @@ class _CallViewState extends State<CallView> {
               actions: [
                 FilledButton(
                   onPressed: widget.onExit,
-                  child: Text(t.callBackToMeeting),
+                  child: Text(exitLabel),
                 ),
               ],
             ),
@@ -172,7 +239,7 @@ class _CallViewState extends State<CallView> {
               actions: [
                 TextButton(
                   onPressed: widget.onExit,
-                  child: Text(t.callBackToMeeting),
+                  child: Text(exitLabel),
                 ),
                 if (s.failure?.problem?.code != 'calls_disabled')
                   FilledButton(
@@ -196,7 +263,7 @@ class _CallViewState extends State<CallView> {
                 FilledButton(
                   key: const Key('call-back'),
                   onPressed: widget.onExit,
-                  child: Text(t.callBackToMeeting),
+                  child: Text(exitLabel),
                 ),
               ],
             ),
@@ -436,11 +503,43 @@ class _TopBar extends StatelessWidget {
   }
 }
 
-/// Where the "recording" indicator goes. Calls are not recorded yet, so it
-/// shows nothing for now.
+/// A red dot and "Recording" while the room is being recorded — for
+/// everyone in the call, guests included.
 class CallRecordingIndicator extends StatelessWidget {
   const CallRecordingIndicator({super.key});
 
   @override
-  Widget build(BuildContext context) => const SizedBox.shrink();
+  Widget build(BuildContext context) {
+    final recording = context.select<CallCubit, bool>(
+      (c) => c.state.recording,
+    );
+    if (!recording) return const SizedBox.shrink();
+    final t = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        key: const Key('call-recording-indicator'),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: scheme.errorContainer,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.circle, size: 10, color: scheme.error),
+            const SizedBox(width: 6),
+            Text(
+              t.callRecording,
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: scheme.onErrorContainer,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

@@ -64,6 +64,7 @@ class _CallsForm extends StatefulWidget {
 
 class _CallsFormState extends State<_CallsForm> {
   late bool _enabled;
+  late bool _recording;
   late final TextEditingController _serverUrl;
   late final TextEditingController _apiUrl;
   late final TextEditingController _apiKey;
@@ -75,6 +76,7 @@ class _CallsFormState extends State<_CallsForm> {
     super.initState();
     final s = widget.settings;
     _enabled = s.enabled;
+    _recording = s.recordingEnabled;
     _serverUrl = TextEditingController(text: s.serverUrl);
     _apiUrl = TextEditingController(text: s.apiUrl);
     _apiKey = TextEditingController(text: s.apiKey);
@@ -95,6 +97,7 @@ class _CallsFormState extends State<_CallsForm> {
     apiUrl: _apiUrl.text.trim(),
     apiKey: _apiKey.text.trim(),
     apiSecret: _apiSecret.text.isEmpty ? null : _apiSecret.text,
+    recordingEnabled: _recording,
   );
 
   Future<void> _save() async {
@@ -201,6 +204,38 @@ class _CallsFormState extends State<_CallsForm> {
                 )
               : null,
         ),
+        const Divider(),
+        SwitchListTile(
+          key: const Key('admin-calls-recording'),
+          title: Text(t.adminCallsRecording),
+          subtitle: Text(t.adminCallsRecordingHelp),
+          value: _recording,
+          onChanged: (v) => setState(() => _recording = v),
+        ),
+        if (!s.recordingFolderConfigured)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: Row(
+              key: const Key('admin-calls-recording-no-folder'),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.warning_amber_rounded,
+                  size: 20,
+                  color: theme.colorScheme.error,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    t.adminCallsRecordingNoFolder,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.error,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         const SizedBox(height: 16),
         Row(
           children: [

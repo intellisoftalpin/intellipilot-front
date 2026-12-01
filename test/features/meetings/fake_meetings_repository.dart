@@ -16,13 +16,22 @@ MeetingListItem meetingRow(
   String? title,
   String? projectId = 'p1',
   MeetingTime? start,
+  MeetingTime? end,
+  DateTime? startsAt,
+  DateTime? liveSince,
+  String? seriesId,
+  String timezone = 'UTC',
 }) => MeetingListItem(
   id: id,
   projectId: projectId,
   title: title ?? id,
   startTime: start,
+  endTime: end,
   date: date,
-  timezone: 'UTC',
+  timezone: timezone,
+  startsAt: startsAt,
+  liveSince: liveSince,
+  seriesId: seriesId,
 );
 
 /// Records calls; answers from settable handlers.
@@ -89,6 +98,34 @@ class FakeMeetingsRepository extends Fake implements MeetingsRepository {
         .where((u) => u.displayName.toLowerCase().contains(query.toLowerCase()))
         .toList(),
   );
+
+  /// Each [update]: its body and how far it applies.
+  final List<(UpdateMeetingRequest, MeetingApply)> updates = [];
+  final List<(String, MeetingApply)> deletes = [];
+  AppFailure? writeFailure;
+
+  @override
+  Future<Result<Meeting, AppFailure>> update(
+    String meetingId, {
+    required UpdateMeetingRequest body,
+    required String etag,
+    MeetingApply apply = MeetingApply.thisMeeting,
+  }) async {
+    updates.add((body, apply));
+    final f = writeFailure;
+    if (f != null) return Err(f);
+    return detail == null ? const Err(NotFoundFailure()) : Ok(detail!);
+  }
+
+  @override
+  Future<Result<Unit, AppFailure>> delete(
+    String meetingId, {
+    MeetingApply apply = MeetingApply.thisMeeting,
+  }) async {
+    deletes.add((meetingId, apply));
+    final f = writeFailure;
+    return f == null ? const Ok(Unit.instance) : Err(f);
+  }
 
   @override
   bool get supportsLargeUploads => true;

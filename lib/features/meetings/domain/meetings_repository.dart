@@ -35,13 +35,23 @@ abstract interface class MeetingsRepository {
 
   /// Partial edit under optimistic concurrency: [etag] is the meeting's
   /// current revision token; a stale one fails with a [ConflictFailure].
+  /// On an occurrence of a series, [apply] spreads the edit over the later
+  /// occurrences too; a rule change needs [MeetingApply.following] and a
+  /// date change [MeetingApply.thisMeeting] (else a [ValidationFailure]
+  /// coded `invalid_recurrence`).
   Future<Result<Meeting, AppFailure>> update(
     String meetingId, {
     required UpdateMeetingRequest body,
     required String etag,
+    MeetingApply apply = MeetingApply.thisMeeting,
   });
 
-  Future<Result<Unit, AppFailure>> delete(String meetingId);
+  /// Deletes the meeting — with [MeetingApply.following], also the later
+  /// occurrences of its series.
+  Future<Result<Unit, AppFailure>> delete(
+    String meetingId, {
+    MeetingApply apply = MeetingApply.thisMeeting,
+  });
 
   Future<Result<Meeting, AppFailure>> link(
     String meetingId,

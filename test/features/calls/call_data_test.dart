@@ -8,6 +8,8 @@ import 'package:intellipilot/core/network/api_config.dart';
 import 'package:intellipilot/core/utils/uuid_gen.dart';
 import 'package:intellipilot/features/calls/data/call_repository_impl.dart';
 import 'package:intellipilot/features/calls/data/dtos/call_dtos.dart';
+import 'package:intellipilot/features/calls/data/dtos/guest_dtos.dart';
+import 'package:intellipilot/features/calls/data/guest_repository_impl.dart';
 import 'package:intellipilot/features/calls/domain/call_media.dart';
 import 'package:intellipilot/features/meetings/data/dtos/meeting_dtos.dart';
 
@@ -312,6 +314,193 @@ void main() {
     test('an unreadable body is a failure, not a throw', () async {
       final (repo, _) = _repo((_) => _json(<Object>[]));
       expect((await repo.join('m1')).failureOrNull, isA<UnknownFailure>());
+    });
+
+    test('call state with recording; start and stop', () async {
+      final (repo, http) = _repo((o) {
+        if (o.method == 'POST') {
+          return (o.data as Map)['action'] == 'start'
+              ? _json({
+                  'id': 'rec1',
+                  'status': 'starting',
+                  'started_by': 'u1',
+                  'started_at': '2026-11-30T10:00:00Z',
+                }, status: 201)
+              : ResponseBody.fromString('', 204);
+        }
+        return _json({
+          'live_since': '2026-11-30T09:00:00Z',
+          'can_moderate': true,
+          'participants': <Object>[],
+          'recording_available': true,
+          'recording': {
+            'id': 'rec1',
+            'status': 'active',
+            'started_by': null,
+            'started_at': '2026-11-30T10:00:00Z',
+          },
+        });
+      });
+      final r = (await repo.roster('m1')).valueOrNull;
+      expect(r?.recordingAvailable, isTrue);
+      expect(r?.recording?.status, CallRecordingStatus.active);
+      expect(r?.recording?.startedBy, isNull);
+      final started = await repo.setRecording('m1', start: true);
+      expect(started.valueOrNull?.status, CallRecordingStatus.starting);
+      expect(http.requests.last.path, endsWith('/meetings/m1/call/recording'));
+      expect(http.requests.last.data, {'action': 'start'});
+      final stopped = await repo.setRecording('m1', start: false);
+      expect(stopped.failureOrNull, isNull);
+      expect(stopped.valueOrNull, isNull);
+      expect(http.requests.last.data, {'action': 'stop'});
+    });
+
+    test('lobby list and decisions', () async {
+      final (repo, http) = _repo((o) {
+        if (o.method == 'POST') return ResponseBody.fromString('', 204);
+        return _json({
+          'requests': [
+            {
+              'id': 'r1',
+              'name': 'Ann',
+              'requested_at': '2026-11-30T10:00:00Z',
+            },
+          ],
+        });
+      });
+      final list = (await repo.lobby('m1')).valueOrNull;
+      expect(list?.single.name, 'Ann');
+      expect(list?.single.requestedAt, DateTime.utc(2026, 11, 30, 10));
+      expect(http.requests.single.path, endsWith('/meetings/m1/call/lobby'));
+      final res = await repo.decideLobby('m1', 'r1', admit: true);
+      expect(res.failureOrNull, isNull);
+      expect(http.requests.last.path, endsWith('/meetings/m1/call/lobby/r1'));
+      expect(http.requests.last.data, {'admit': true});
+    });
+  });
+
+  group('GuestRepositoryImpl', () {
+    (GuestRepositoryImpl, _Adapter) guestRepo(
+      ResponseBody Function(RequestOptions) r,
+    ) {
+      final adapter = _Adapter(r);
+      final dio = Dio()..httpClientAdapter = adapter;
+      return (
+        GuestRepositoryImpl(
+          ApiClient(
+            config: const ApiConfig(baseUrl: 'http://localhost'),
+            uuidGen: const DefaultUuidGen(),
+            tokenProvider: () => null,
+            dio: dio,
+          ),
+        ),
+        adapter,
+      );
+    }
+
+    const join = {
+      'meeting_id': 'm1',
+      'meeting_title': 'Standup',
+      'server_url': 'wss://lk',
+      'token': 't',
+      'identity': 'guest-1',
+      'name': 'Ann',
+      'guest_token': 'gt',
+    };
+
+    test('meeting info by code', () async {
+      final (repo, http) = guestRepo(
+        (_) => _json({
+          'title': 'Standup',
+          'starts_at': '2026-12-03T14:30:00Z',
+          'guest_mode': 'direct',
+          'calls_enabled': true,
+        }),
+      );
+      final info = (await repo.meeting('bcd-fghj-kmn')).valueOrNull;
+      expect(info?.title, 'Standup');
+      expect(info?.startsAt, DateTime.utc(2026, 12, 3, 14, 30));
+      expect(info?.entry, GuestEntry.direct);
+      expect(info?.callsEnabled, isTrue);
+      expect(
+        http.requests.single.path,
+        endsWith('/api/v1/guest/meetings/bcd-fghj-kmn'),
+      );
+    });
+
+    test('an unknown code is not found', () async {
+      final (repo, _) = guestRepo(
+        (_) => ResponseBody.fromString(
+          jsonEncode({
+            'type': 'https://intellipilot.dev/problems/invalid_code',
+            'title': 'No meeting has this code',
+            'status': 404,
+          }),
+          404,
+          headers: {
+            Headers.contentTypeHeader: ['application/problem+json'],
+          },
+        ),
+      );
+      expect(
+        (await repo.meeting('nope')).failureOrNull,
+        isA<NotFoundFailure>(),
+      );
+    });
+
+    test('join: admitted and waiting; polling', () async {
+      var waiting = false;
+      final (repo, http) = guestRepo((o) {
+        if (waiting) {
+          return _json({
+            'status': 'waiting',
+            'request_id': 'r1',
+            'meeting_title': 'Standup',
+            'join': null,
+          }, status: o.method == 'POST' ? 202 : 200);
+        }
+        return _json({
+          'status': 'admitted',
+          'request_id': null,
+          'meeting_title': 'Standup',
+          'join': join,
+        });
+      });
+      final admitted = (await repo.join('bcd-fghj-kmn', 'Ann')).valueOrNull;
+      expect(admitted?.status, GuestRequestStatus.admitted);
+      expect(admitted?.join?.guestToken, 'gt');
+      expect(admitted?.join?.callJoinInfo.role, CallRole.guest);
+      expect(http.requests.single.data, {
+        'code': 'bcd-fghj-kmn',
+        'name': 'Ann',
+      });
+
+      waiting = true;
+      final queued = (await repo.join('bcd-fghj-kmn', 'Ann')).valueOrNull;
+      expect(queued?.status, GuestRequestStatus.waiting);
+      expect(queued?.requestId, 'r1');
+      expect(queued?.join, isNull);
+      expect((await repo.poll('r1')).valueOrNull?.requestId, 'r1');
+      expect(http.requests.last.path, endsWith('/api/v1/guest/requests/r1'));
+      waiting = false;
+      expect((await repo.cancel('r1')).failureOrNull, isNull);
+      expect(http.requests.last.method, 'DELETE');
+      expect(http.requests.last.path, endsWith('/api/v1/guest/requests/r1'));
+    });
+
+    test('chat goes with the guest token', () async {
+      final (repo, http) = guestRepo((o) {
+        if (o.method == 'POST') return _json(_msg, status: 201);
+        return _json({
+          'messages': [_msg],
+        });
+      });
+      expect((await repo.chat('gt')).valueOrNull?.single.text, 'hello');
+      expect(http.requests.last.path, endsWith('/api/v1/guest/chat'));
+      expect(http.requests.last.queryParameters, {'guest_token': 'gt'});
+      expect((await repo.sendChat('gt', 'hello')).valueOrNull?.id, 'c1');
+      expect(http.requests.last.queryParameters, {'guest_token': 'gt'});
+      expect(http.requests.last.data, {'text': 'hello'});
     });
   });
 }

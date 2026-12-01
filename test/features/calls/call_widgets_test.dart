@@ -297,6 +297,204 @@ void main() {
       expect(exits, 1);
     });
 
+    testWidgets('moderators: the lobby with badge, snackbar and decisions', (
+      tester,
+    ) async {
+      calls
+        ..joinResult = const Ok(
+          CallJoinInfo(
+            serverUrl: 'wss://lk.example',
+            token: 'tok',
+            identity: 'me',
+            name: 'Me Myself',
+            role: CallRole.host,
+            canModerate: true,
+          ),
+        )
+        ..waiting = [lobbyRequest('r1', 'Ann Guest')];
+      await pump(tester);
+      await joinViaPrejoin(tester);
+      // Someone already waiting: announced with a quick "Admit".
+      expect(find.text('Ann Guest is waiting in the lobby'), findsOneWidget);
+      // The participants button counts the waiting guest.
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('call-participants')),
+          matching: find.text('1'),
+        ),
+        findsOneWidget,
+      );
+
+      // A second guest arrives: the server's lobby message refetches.
+      calls.waiting = [...calls.waiting, lobbyRequest('r2', 'Bea Guest')];
+      media.emit(CallDataReceived(CallTopics.lobby, Uint8List(0)));
+      await tester.pumpAndSettle();
+      expect(find.text('Bea Guest is waiting in the lobby'), findsOneWidget);
+      await tester.tap(find.text('Admit'));
+      await tester.pumpAndSettle();
+      expect(calls.decisions, [('r2', true)]);
+
+      calls.waiting = [
+        lobbyRequest('r1', 'Ann Guest'),
+        lobbyRequest('r3', 'Cid Guest'),
+        lobbyRequest('r4', 'Dot Guest'),
+      ];
+      await tester.tap(find.byKey(const Key('call-participants')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('call-lobby')), findsOneWidget);
+      expect(find.text('3 waiting in the lobby'), findsOneWidget);
+      // The lobby sits above the people in the call.
+      final lobbyTop = tester.getTopLeft(find.byKey(const Key('call-lobby')));
+      final meTop = tester.getTopLeft(find.byKey(const Key('call-peer-me')));
+      expect(lobbyTop.dy, lessThan(meTop.dy));
+
+      await tester.tap(find.byKey(const Key('call-lobby-deny-r1')));
+      await tester.pumpAndSettle();
+      expect(calls.decisions.last, ('r1', false));
+      expect(find.byKey(const Key('call-lobby-r1')), findsNothing);
+
+      await tester.tap(find.byKey(const Key('call-lobby-admit-all')));
+      await tester.pumpAndSettle();
+      expect(calls.decisions.sublist(2), [('r3', true), ('r4', true)]);
+      expect(find.byKey(const Key('call-lobby')), findsNothing);
+
+      // Let the lobby snackbar time out, then leave (stops the refetching).
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 9));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('call-lobby-snackbar')), findsNothing);
+      await tester.tap(find.byKey(const Key('call-leave')));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('non-moderators never see the lobby', (
+      tester,
+    ) async {
+      calls.waiting = [lobbyRequest('r1', 'Ann Guest')];
+      await pump(tester);
+      await joinViaPrejoin(tester);
+      await tester.tap(find.byKey(const Key('call-participants')));
+      await tester.pumpAndSettle();
+      // Not a moderator: nothing fetched, nothing shown.
+      expect(calls.lobbyCalls, 0);
+      expect(find.byKey(const Key('call-lobby')), findsNothing);
+      await tester.tap(find.byKey(const Key('call-leave')));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('recording: moderators get the button, everyone the dot', (
+      tester,
+    ) async {
+      calls
+        ..joinResult = const Ok(
+          CallJoinInfo(
+            serverUrl: 'wss://lk.example',
+            token: 'tok',
+            identity: 'me',
+            name: 'Me Myself',
+            role: CallRole.host,
+            canModerate: true,
+          ),
+        )
+        ..recordingAvailable = true;
+      await pump(tester);
+      await joinViaPrejoin(tester);
+      expect(find.byKey(const Key('call-record')), findsOneWidget);
+      expect(find.byTooltip('Start recording'), findsOneWidget);
+      expect(find.byKey(const Key('call-recording-indicator')), findsNothing);
+
+      await tester.tap(find.byKey(const Key('call-record')));
+      await tester.pumpAndSettle();
+      expect(calls.recordingRequests, [true]);
+      expect(find.byTooltip('Stop recording'), findsOneWidget);
+
+      media
+        ..recording = true
+        ..emit(const CallRecordingChanged(recording: true));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(const Key('call-recording-indicator')), findsOneWidget);
+      expect(find.text('Recording'), findsOneWidget);
+      expect(find.text('This call is being recorded'), findsOneWidget);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('call-record')));
+      await tester.pumpAndSettle();
+      expect(calls.recordingRequests, [true, false]);
+      await tester.tap(find.byKey(const Key('call-leave')));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('recording: a refused start explains why', (tester) async {
+      calls
+        ..joinResult = const Ok(
+          CallJoinInfo(
+            serverUrl: 'wss://lk.example',
+            token: 'tok',
+            identity: 'me',
+            name: 'Me Myself',
+            role: CallRole.host,
+            canModerate: true,
+          ),
+        )
+        ..recordingAvailable = true
+        ..recordingFailure = coded('recording_unavailable', 409);
+      await pump(tester);
+      await joinViaPrejoin(tester);
+      await tester.tap(find.byKey(const Key('call-record')));
+      await tester.pump();
+      await tester.pump();
+      expect(
+        find.textContaining('Recording is not set up on this server'),
+        findsOneWidget,
+      );
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('call-leave')));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('recording: no button without rights or availability', (
+      tester,
+    ) async {
+      calls.recordingAvailable = true;
+      await pump(tester);
+      await joinViaPrejoin(tester);
+      // A participant: no button, but the dot when the room records.
+      expect(find.byKey(const Key('call-record')), findsNothing);
+      media.emit(const CallRecordingChanged(recording: true));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(const Key('call-recording-indicator')), findsOneWidget);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('recording: moderators without recording set up', (
+      tester,
+    ) async {
+      calls.joinResult = const Ok(
+        CallJoinInfo(
+          serverUrl: 'wss://lk.example',
+          token: 'tok',
+          identity: 'me',
+          name: 'Me Myself',
+          role: CallRole.host,
+          canModerate: true,
+        ),
+      );
+      await pump(tester);
+      await joinViaPrejoin(tester);
+      expect(find.byKey(const Key('call-end-all')), findsOneWidget);
+      expect(find.byKey(const Key('call-record')), findsNothing);
+      await tester.tap(find.byKey(const Key('call-leave')));
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('chat: history, live messages, unread badge and sending', (
       tester,
     ) async {
