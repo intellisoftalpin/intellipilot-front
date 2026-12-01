@@ -89,6 +89,15 @@ jobs:
           channel: ${{ steps.flutter.outputs.channel }}
           cache: true
 
+      - name: Linux libraries for native assets
+        # Flutter builds the packages' native code for the host (tests too);
+        # super_native_extensions (Rust) links GTK/GLib through pkg-config.
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pkg-config libgtk-3-dev
+
       - run: flutter pub get
       - run: flutter gen-l10n
       - run: flutter analyze --no-fatal-infos
@@ -115,6 +124,15 @@ jobs:
         with:
           channel: ${{ steps.flutter.outputs.channel }}
           cache: true
+
+      - name: Linux libraries for native assets
+        # Flutter builds the packages' native code for the host (tests too);
+        # super_native_extensions (Rust) links GTK/GLib through pkg-config.
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pkg-config libgtk-3-dev
 
       - run: flutter pub get
       - run: flutter gen-l10n

@@ -4,6 +4,17 @@ All notable changes to the IntelliPilot frontend are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to Semantic Versioning.
 
+## [0.8.3] - 2026-12-01
+
+### Fixed
+- **CI and release builds** have failed since 0.8.1, so 0.8.1 and 0.8.2
+  produced no release or image. super_native_extensions 0.10.0-dev.2 builds
+  its Rust code for the host during `flutter test`, and the runners lacked
+  the GTK/GLib development files it links against. The test and web-bundle
+  jobs now install `pkg-config` and `libgtk-3-dev` first. No app changes;
+  this is the first published frontend release with calls, guests and
+  recording (everything in 0.8.1 and 0.8.2).
+
 ## [0.8.2] - 2026-12-01
 
 ### Added

@@ -34,6 +34,15 @@ jobs:
       - name: Flutter doctor
         run: flutter doctor -v
 
+      - name: Linux libraries for native assets
+        # Flutter builds the packages' native code for the host (tests too);
+        # super_native_extensions (Rust) links GTK/GLib through pkg-config.
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pkg-config libgtk-3-dev
+
       - name: Pub get
         run: flutter pub get
 
