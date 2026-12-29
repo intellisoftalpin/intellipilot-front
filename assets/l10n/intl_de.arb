@@ -2143,5 +2143,21 @@
   "adminCallsRequestFailed": "Der Test konnte nicht ausgeführt werden.",
   "adminCallsSaved": "Anruf-Einstellungen gespeichert",
   "adminCallsSaveFailed": "Anruf-Einstellungen konnten nicht gespeichert werden",
-  "adminCallsInvalid": "Bitte Einstellungen prüfen: {detail}"
+  "adminCallsInvalid": "Bitte Einstellungen prüfen: {detail}",
+  "callBannerLive": "LIVE",
+  "callBannerSince": "Live seit {time}",
+  "callBannerStarts": "Beginnt um {time}",
+  "callBannerJoin": "Meeting beitreten",
+  "callLinkCopy": "Meeting-Link kopieren",
+  "callLinkCopied": "Meeting-Link kopiert",
+  "meetingsStartNow": "Jetzt starten",
+  "meetingsStartNowTooltip": "Sofort ein Meeting starten und Personen per Link einladen",
+  "meetingsStartWith": "Mit Personen starten",
+  "meetingsStartWithTooltip": "Sofort ein Meeting starten und die gewählten Personen anrufen",
+  "meetingInstantTitle": "Sofort-Meeting, {when}",
+  "meetingInstantDialogTitle": "Jetzt ein Meeting starten",
+  "meetingInstantStart": "Meeting starten",
+  "meetingInstantNoInvitees": "Noch niemand eingeladen. Der Link lässt sich auch im Anruf verschicken.",
+  "meetingInstantRemoveInvitee": "Entfernen",
+  "meetingInstantCallsOff": "Anrufe sind auf diesem Server nicht aktiviert, das Meeting wurde ohne Anruf erstellt."
 }

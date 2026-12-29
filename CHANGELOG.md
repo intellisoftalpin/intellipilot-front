@@ -4,6 +4,27 @@ All notable changes to the IntelliPilot frontend are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to Semantic Versioning.
 
+## [0.8.4] - 2026-12-29
+
+### Added
+- **Instant meetings.** Two buttons on the Meetings page start a meeting
+  right now and open its call. "Start now" is one click: a meeting without
+  a project, titled "Instant meeting" with the date and time, nobody
+  invited, and guests with the link come straight in. "Start with people"
+  first asks for the title, the people to ring and whether guests wait in
+  the lobby. The start is sent in UTC, so the meeting's own time zone shows
+  as UTC next to the local time.
+- **Copy link in the call.** A link button in the call controls copies the
+  guest join link for hosts and co-hosts, and the meeting's page link for
+  other signed-in participants.
+- **Red live banner.** A meeting you are invited to that starts now, or
+  whose call is running, shows a red banner in the corner with its title,
+  time, the first lines of the description and a large "Join meeting"
+  button. It replaces the earlier ring card: the ring sound and the
+  notification in a hidden tab are unchanged. The banner stays while the
+  call is live and is found again after a reload or reconnect; closing it
+  or joining hides it until that call has ended.
+
 ## [0.8.3] - 2026-12-01
 
 ### Fixed

@@ -6,6 +6,7 @@ import 'package:intellipilot/app/di/injection.dart';
 import 'package:intellipilot/app/router/app_router.dart';
 import 'package:intellipilot/core/error/app_failure.dart';
 import 'package:intellipilot/core/error/problem.dart';
+import 'package:intellipilot/core/models/user_ref.dart';
 import 'package:intellipilot/core/network/sse/project_events_service.dart';
 import 'package:intellipilot/core/result/result.dart';
 import 'package:intellipilot/core/storage/hive_boxes.dart';
@@ -65,7 +66,12 @@ class _Events extends Fake implements ProjectEventsService {
 final _today = DateTime.now();
 final _day = DateTime(_today.year, _today.month, _today.day);
 
-Meeting _meeting({String? projectId = 'p1', bool canDelete = false}) => Meeting(
+Meeting _meeting({
+  String? projectId = 'p1',
+  bool canDelete = false,
+  bool callsEnabled = false,
+}) => Meeting(
+  callsEnabled: callsEnabled,
   id: 'm1',
   projectId: projectId,
   hostId: 'u1',
@@ -214,6 +220,142 @@ void main() {
 
   group('global meetings', () {
     setUp(() => _setUp({Permission.issueView}));
+
+    Future<void> pumpRouted(WidgetTester tester) async {
+      tester.view
+        ..physicalSize = const Size(1400, 900)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (_, _) => const Scaffold(body: MeetingsPage()),
+          ),
+          GoRoute(
+            path: '/meetings/:id/call',
+            builder: (_, s) =>
+                Scaffold(body: Text('call of ${s.pathParameters['id']}')),
+          ),
+          GoRoute(
+            path: '/meetings/:id',
+            builder: (_, s) =>
+                Scaffold(body: Text('page of ${s.pathParameters['id']}')),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          routerConfig: router,
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('start now: one click creates it and opens the call', (
+      tester,
+    ) async {
+      _repo.detail = _meeting(projectId: null, callsEnabled: true);
+      await pumpRouted(tester);
+      final before = DateTime.now().toUtc();
+      await tester.tap(find.byKey(const Key('meetings-start-now')));
+      await tester.pumpAndSettle();
+      final body = _repo.creates.single;
+      expect(body.title, startsWith('Instant meeting, '));
+      expect(body.projectId, isNull);
+      expect(body.participantIds, isEmpty);
+      // Guests with the link come straight in.
+      expect(body.guestMode, GuestMode.direct);
+      // Starts this minute, in UTC.
+      expect(body.timezone, 'UTC');
+      final start = DateTime.utc(
+        body.date.year,
+        body.date.month,
+        body.date.day,
+        body.startTime!.hour,
+        body.startTime!.minute,
+      );
+      expect(start.isAfter(before), isFalse);
+      expect(before.difference(start), lessThan(const Duration(minutes: 2)));
+      expect(find.text('call of m1'), findsOneWidget);
+    });
+
+    testWidgets('start with people: title, invitees and the lobby choice', (
+      tester,
+    ) async {
+      _repo
+        ..detail = _meeting(projectId: null, callsEnabled: true)
+        ..users = const [
+          UserRef(
+            id: 'u2',
+            username: 'ann',
+            fullName: 'Ann Lee',
+            email: '',
+            card: UserCard(),
+          ),
+        ];
+      await pumpRouted(tester);
+      await tester.tap(find.byKey(const Key('meetings-start-with')));
+      await tester.pumpAndSettle();
+      expect(find.text('Start a meeting now'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const Key('instant-meeting-title')),
+        'Quick sync',
+      );
+      await tester.tap(find.byKey(const Key('instant-meeting-invite-add')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'ann');
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+      await tester.tap(find.text('Ann Lee'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ann Lee'), findsOneWidget);
+      // The lobby is on by default, as for planned meetings; switch it off.
+      await tester.tap(find.byKey(const Key('instant-meeting-guest-lobby')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('instant-meeting-start')));
+      await tester.pumpAndSettle();
+      final body = _repo.creates.single;
+      expect(body.title, 'Quick sync');
+      expect(body.participantIds, ['u2']);
+      expect(body.guestMode, GuestMode.direct);
+      expect(find.text('call of m1'), findsOneWidget);
+    });
+
+    testWidgets('start with people keeps the lobby unless switched off', (
+      tester,
+    ) async {
+      _repo.detail = _meeting(projectId: null, callsEnabled: true);
+      await pumpRouted(tester);
+      await tester.tap(find.byKey(const Key('meetings-start-with')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('instant-meeting-start')));
+      await tester.pumpAndSettle();
+      expect(_repo.creates.single.guestMode, GuestMode.lobby);
+      expect(_repo.creates.single.title, startsWith('Instant meeting, '));
+    });
+
+    testWidgets('cancelling the dialog creates nothing', (tester) async {
+      await pumpRouted(tester);
+      await tester.tap(find.byKey(const Key('meetings-start-with')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(_repo.creates, isEmpty);
+    });
+
+    testWidgets('with calls off the meeting page opens with a note', (
+      tester,
+    ) async {
+      _repo.detail = _meeting(projectId: null);
+      await pumpRouted(tester);
+      await tester.tap(find.byKey(const Key('meetings-start-now')));
+      await tester.pumpAndSettle();
+      expect(find.text('page of m1'), findsOneWidget);
+      expect(find.textContaining('Calls are not enabled'), findsOneWidget);
+    });
 
     testWidgets('lists my meetings across projects with filters', (
       tester,

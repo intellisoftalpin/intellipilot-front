@@ -114,6 +114,173 @@ void main() {
       expect(c.state.access, NotificationAccess.granted);
     });
 
+    group('live banner', () {
+      late Map<String, MeetingBrief> meetings;
+      late int liveLoads;
+
+      setUp(() {
+        liveLoads = 0;
+        meetings = {
+          'm1': MeetingBrief(
+            title: 'Standup',
+            projectId: 'p1',
+            startsAt: DateTime.utc(2026, 12, 28, 15),
+            liveSince: DateTime.utc(2026, 12, 28, 15, 1),
+            description: 'Daily sync\nBring numbers',
+          ),
+        };
+      });
+
+      CallRingCubit makeLive() => CallRingCubit(
+        events: events.stream,
+        sound: sound,
+        notifications: notifications,
+        onOpenCall: opened.add,
+        loadMeeting: (id) async => meetings[id],
+        loadLive: () async {
+          liveLoads++;
+          return {
+            for (final e in meetings.entries)
+              if (e.value.isLive) e.key: e.value,
+          };
+        },
+      );
+
+      test('a call going live shows a silent banner until it ends', () async {
+        final c = makeLive();
+        addTearDown(c.close);
+        events.add(const MeetingLiveChanged('m1', live: true));
+        await pumpEventQueue();
+        final b = c.state.banners.single;
+        expect(b.meetingId, 'm1');
+        expect(b.title, 'Standup');
+        expect(b.live, isTrue);
+        expect(b.ringing, isFalse);
+        expect(b.description, startsWith('Daily sync'));
+        expect(sound.plays, 0);
+        expect(c.state.ring, isNull);
+        events.add(const MeetingLiveChanged('m1', live: false));
+        await pumpEventQueue();
+        expect(c.state.banners, isEmpty);
+      });
+
+      test('a ring whose call is live outlasts the sound', () {
+        fakeAsync((async) {
+          final c = makeLive();
+          events.add(_ring);
+          async.flushMicrotasks();
+          expect(c.state.banners.single.ringing, isTrue);
+          // The details arrived: it is live and has its description.
+          expect(c.state.banners.single.live, isTrue);
+          expect(c.state.banners.single.description, isNotEmpty);
+          async.elapse(const Duration(seconds: 61));
+          expect(sound.playing, isFalse);
+          expect(c.state.ring, isNull);
+          expect(c.state.banners.single.live, isTrue);
+          unawaited(c.close());
+          async.flushMicrotasks();
+        });
+      });
+
+      test('a ring nobody answered goes away with the sound', () {
+        fakeAsync((async) {
+          meetings['m1'] = const MeetingBrief(title: 'Standup');
+          final c = makeLive();
+          events.add(_ring);
+          async.flushMicrotasks();
+          expect(c.state.banners, hasLength(1));
+          async.elapse(const Duration(seconds: 61));
+          expect(c.state.banners, isEmpty);
+          unawaited(c.close());
+          async.flushMicrotasks();
+        });
+      });
+
+      test('closed or joined: gone until that call has ended', () async {
+        final c = makeLive();
+        addTearDown(c.close);
+        events.add(const MeetingLiveChanged('m1', live: true));
+        await pumpEventQueue();
+        c.dismissMeeting('m1');
+        expect(c.state.banners, isEmpty);
+        // Still live: neither another live event nor a resync brings it back.
+        events
+          ..add(const MeetingLiveChanged('m1', live: true))
+          ..add(const MeEventsGap());
+        await pumpEventQueue();
+        expect(c.state.banners, isEmpty);
+        // The next call of the same meeting shows again.
+        events
+          ..add(const MeetingLiveChanged('m1', live: false))
+          ..add(const MeetingLiveChanged('m1', live: true));
+        await pumpEventQueue();
+        expect(c.state.banners, hasLength(1));
+        expect(c.joinMeeting('m1')?.projectId, 'p1');
+        expect(c.state.banners, isEmpty);
+      });
+
+      test('opening the call here removes it for good', () async {
+        final c = makeLive();
+        addTearDown(c.close);
+        events.add(const MeetingLiveChanged('m1', live: true));
+        await pumpEventQueue();
+        ActiveCalls.instance.opened('m1');
+        expect(c.state.banners, isEmpty);
+        ActiveCalls.instance.closed('m1');
+        events.add(const MeEventsGap());
+        await pumpEventQueue();
+        expect(c.state.banners, isEmpty);
+      });
+
+      test('a (re)connect finds the calls live already', () async {
+        meetings['m2'] = const MeetingBrief(title: 'Planned');
+        final c = makeLive();
+        addTearDown(c.close);
+        events.add(const MeEventsGap());
+        await pumpEventQueue();
+        expect(liveLoads, 1);
+        expect(c.state.banners.map((b) => b.meetingId), ['m1']);
+        // It ended while the stream was away.
+        meetings.remove('m1');
+        events.add(const MeEventsGap());
+        await pumpEventQueue();
+        expect(c.state.banners, isEmpty);
+      });
+
+      test('no banner for a call the user may not join', () async {
+        meetings['m1'] = MeetingBrief(
+          title: 'Standup',
+          liveSince: DateTime.utc(2026),
+          canJoin: false,
+        );
+        final c = makeLive();
+        addTearDown(c.close);
+        events
+          ..add(const MeetingLiveChanged('m1', live: true))
+          ..add(const MeEventsGap());
+        await pumpEventQueue();
+        expect(c.state.banners, isEmpty);
+      });
+
+      test('clear drops everything and ignores late answers', () async {
+        final gate = Completer<MeetingBrief?>();
+        final c = CallRingCubit(
+          events: events.stream,
+          sound: sound,
+          notifications: notifications,
+          onOpenCall: opened.add,
+          loadMeeting: (_) => gate.future,
+        );
+        addTearDown(c.close);
+        events.add(const MeetingLiveChanged('m1', live: true));
+        await pumpEventQueue();
+        c.clear();
+        gate.complete(meetings['m1']);
+        await pumpEventQueue();
+        expect(c.state.banners, isEmpty);
+      });
+    });
+
     test('lobby requests pass unless that call is open here', () async {
       final c = make();
       addTearDown(c.close);
@@ -357,6 +524,64 @@ void main() {
       await tester.pump();
       expect(find.byKey(const Key('call-ring')), findsNothing);
       expect(opened, hasLength(1));
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('a live call: red banner with time, description and Join', (
+      tester,
+    ) async {
+      final started = DateTime(2026, 12, 28, 16, 40);
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => CallRinger(
+            service: service,
+            userId: userId,
+            sound: sound,
+            notifications: notifications,
+            onOpenCall: (id, pid) => opened.add((id, pid)),
+            loadMeeting: (id) async => MeetingBrief(
+              title: 'Quarterly review',
+              projectId: 'p7',
+              liveSince: started,
+              description: 'Numbers for Q4.\nPlease read the deck first.',
+            ),
+            child: child!,
+          ),
+          home: const Scaffold(body: Text('page')),
+        ),
+      );
+      await tester.pump();
+      send('{"event":"meeting.live","meeting_id":"m5"}');
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(const Key('call-ring')), findsOneWidget);
+      expect(find.text('Quarterly review'), findsOneWidget);
+      expect(find.text('LIVE'), findsOneWidget);
+      expect(find.text('Live since 16:40'), findsOneWidget);
+      expect(find.textContaining('Numbers for Q4.'), findsOneWidget);
+      expect(find.text('Join meeting'), findsOneWidget);
+      // A live call does not ring by itself.
+      expect(sound.plays, 0);
+      final card = tester.widget<Material>(find.byKey(const Key('call-ring')));
+      expect(card.color, const Color(0xFFD81E2C));
+
+      await tester.tap(find.byKey(const Key('call-ring-join')));
+      await tester.pump();
+      expect(opened, [('m5', 'p7')]);
+      expect(find.byKey(const Key('call-ring')), findsNothing);
+
+      // The call ended and a new one started: it shows again and can be
+      // closed.
+      send('{"event":"meeting.ended","meeting_id":"m5"}');
+      send('{"event":"meeting.live","meeting_id":"m5"}');
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(const Key('call-ring')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('call-ring-dismiss')));
+      await tester.pump();
+      expect(find.byKey(const Key('call-ring')), findsNothing);
       await tester.pumpWidget(const SizedBox());
     });
 

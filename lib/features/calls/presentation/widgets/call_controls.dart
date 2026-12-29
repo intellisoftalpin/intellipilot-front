@@ -1,10 +1,38 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intellipilot/features/calls/presentation/cubits/call_cubit.dart';
 import 'package:intellipilot/features/calls/presentation/widgets/device_settings_dialog.dart';
+import 'package:intellipilot/features/meetings/presentation/widgets/meeting_call_bar.dart';
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// Copies the link to send to others: for moderators the guest link, which
+/// lets anyone in; for everyone else the meeting's page, which invited
+/// users can join from.
+Future<void> _copyLink(
+  BuildContext context,
+  String meetingId,
+  String? guestCode,
+) async {
+  final t = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  await Clipboard.setData(
+    ClipboardData(
+      text: guestCode != null
+          ? guestJoinLink(guestCode)
+          : meetingPageLink(meetingId),
+    ),
+  );
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text(
+        guestCode != null ? t.callGuestLinkCopied : t.callLinkCopied,
+      ),
+    ),
+  );
+}
 
 /// The call's control bar: own media, hand, panels, devices, leave — and
 /// "end for everyone" for moderators.
@@ -119,6 +147,17 @@ class CallControls extends StatelessWidget {
                     badge: s.unreadChat == 0 ? null : '${s.unreadChat}',
                     onPressed: () => cubit.togglePanel(CallPanel.chat),
                   ),
+                  if (cubit.canCopyLink)
+                    IconButton(
+                      key: const Key('call-copy-link'),
+                      icon: const Icon(Icons.link),
+                      tooltip: s.guestCode != null
+                          ? t.callGuestLinkCopy
+                          : t.callLinkCopy,
+                      onPressed: () => unawaited(
+                        _copyLink(context, cubit.meetingId, s.guestCode),
+                      ),
+                    ),
                   IconButton(
                     key: const Key('call-devices'),
                     icon: const Icon(Icons.settings_outlined),

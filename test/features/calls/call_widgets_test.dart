@@ -1,5 +1,5 @@
-import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intellipilot/core/result/result.dart';
@@ -154,6 +154,61 @@ void main() {
       expect(find.byKey(const Key('call-leave')), findsOneWidget);
       // Not a moderator: no "end for everyone".
       expect(find.byKey(const Key('call-end-all')), findsNothing);
+    });
+
+    testWidgets('copy link: the guest link for moderators, else the page', (
+      tester,
+    ) async {
+      final copied = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            final args = call.arguments as Map<Object?, Object?>;
+            copied.add(args['text']! as String);
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      // A participant without host rights has no guest code.
+      await cubit.loadMeeting();
+      await pump(tester);
+      await joinViaPrejoin(tester);
+      await tester.tap(find.byKey(const Key('call-copy-link')));
+      await tester.pumpAndSettle();
+      expect(copied.single, endsWith('/meetings/m1'));
+      expect(find.text('Meeting link copied'), findsOneWidget);
+
+      // The server sends the code to moderators only; with it, the guest
+      // link is copied. (No host rights here: they would start the lobby
+      // poll, which this test has no use for.)
+      meetings.detail = Meeting(
+        id: 'm1',
+        title: 'Standup',
+        date: DateTime(2026, 11, 30),
+        timezone: 'UTC',
+        version: 1,
+        createdAt: DateTime(2026),
+        modifiedAt: DateTime(2026),
+        callsEnabled: true,
+        canJoin: true,
+        guestCode: 'bcd-fghj-kmn',
+      );
+      await cubit.loadMeeting();
+      // Let the first snackbar go: it lies over the control bar.
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(find.text('Meeting link copied'), findsNothing);
+      await tester.tap(find.byKey(const Key('call-copy-link')));
+      await tester.pumpAndSettle();
+      expect(copied.last, endsWith('/join/bcd-fghj-kmn'));
+      expect(find.text('Guest link copied'), findsOneWidget);
     });
 
     testWidgets('a refused join explains why', (tester) async {

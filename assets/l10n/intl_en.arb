@@ -6248,5 +6248,84 @@
         "type": "String"
       }
     }
+  },
+  "callBannerLive": "LIVE",
+  "@callBannerLive": {
+    "description": "Badge on the red banner of a meeting whose call is running."
+  },
+  "callBannerSince": "Live since {time}",
+  "@callBannerSince": {
+    "description": "Red banner: when the call started.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "callBannerStarts": "Starts at {time}",
+  "@callBannerStarts": {
+    "description": "Red banner: the meeting's scheduled start.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "callBannerJoin": "Join meeting",
+  "@callBannerJoin": {
+    "description": "Big button on the red banner of a live meeting."
+  },
+  "callLinkCopy": "Copy meeting link",
+  "@callLinkCopy": {
+    "description": "In-call button tooltip for participants without the guest code: copy the meeting page link."
+  },
+  "callLinkCopied": "Meeting link copied",
+  "@callLinkCopied": {
+    "description": "Snackbar after copying the meeting page link in a call."
+  },
+  "meetingsStartNow": "Start now",
+  "@meetingsStartNow": {
+    "description": "Meetings page: start a meeting immediately with one click."
+  },
+  "meetingsStartNowTooltip": "Start a meeting right now and invite people with the link",
+  "@meetingsStartNowTooltip": {
+    "description": "Tooltip of the one-click start button."
+  },
+  "meetingsStartWith": "Start with people",
+  "@meetingsStartWith": {
+    "description": "Meetings page: start a meeting immediately after choosing title and invitees."
+  },
+  "meetingsStartWithTooltip": "Start a meeting right now and ring the people you choose",
+  "@meetingsStartWithTooltip": {
+    "description": "Tooltip of the start-with-people button."
+  },
+  "meetingInstantTitle": "Instant meeting, {when}",
+  "@meetingInstantTitle": {
+    "description": "Default title of a meeting started on the spot; when is a short local date and time.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "meetingInstantDialogTitle": "Start a meeting now",
+  "@meetingInstantDialogTitle": {
+    "description": "Title of the start-with-people dialog."
+  },
+  "meetingInstantStart": "Start meeting",
+  "@meetingInstantStart": {
+    "description": "Confirm button of the start-with-people dialog."
+  },
+  "meetingInstantNoInvitees": "Nobody is invited yet. You can also send the link from inside the call.",
+  "@meetingInstantNoInvitees": {
+    "description": "Hint in the start-with-people dialog while the invitee list is empty."
+  },
+  "meetingInstantRemoveInvitee": "Remove",
+  "@meetingInstantRemoveInvitee": {
+    "description": "Tooltip: remove a person from the invitee list of the start-with-people dialog."
+  },
+  "meetingInstantCallsOff": "Calls are not enabled on this server, so the meeting was created without a call.",
+  "@meetingInstantCallsOff": {
+    "description": "Snackbar when an instant meeting was created but calls are off."
   }
 }

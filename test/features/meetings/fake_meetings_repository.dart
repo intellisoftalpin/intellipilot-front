@@ -81,6 +81,17 @@ class FakeMeetingsRepository extends Fake implements MeetingsRepository {
   Future<Result<Meeting, AppFailure>> get(String meetingId) async =>
       detail == null ? const Err(NotFoundFailure()) : Ok(detail!);
 
+  /// Each [create]'s body; it answers [detail].
+  final List<CreateMeetingRequest> creates = [];
+
+  @override
+  Future<Result<Meeting, AppFailure>> create(CreateMeetingRequest body) async {
+    creates.add(body);
+    final failure = writeFailure;
+    if (failure != null) return Err(failure);
+    return detail == null ? const Err(NotFoundFailure()) : Ok(detail!);
+  }
+
   /// What the user lookups answer.
   List<UserRef> users = [];
 

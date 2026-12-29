@@ -77,6 +77,7 @@ class CallViewState extends Equatable {
     this.endReason,
     this.identity,
     this.canModerate = false,
+    this.guestCode,
     this.peers = const [],
     this.lobby = const [],
     this.chat = const [],
@@ -106,6 +107,9 @@ class CallViewState extends Equatable {
   /// This user's identity in the room.
   final String? identity;
   final bool canModerate;
+
+  /// The code guests join with: only moderators have it.
+  final String? guestCode;
 
   /// Everyone in the room, this user first.
   final List<CallPeer> peers;
@@ -187,6 +191,7 @@ class CallViewState extends Equatable {
     CallEndReason? endReason,
     String? identity,
     bool? canModerate,
+    String? guestCode,
     List<CallPeer>? peers,
     List<CallLobbyRequest>? lobby,
     List<CallChatMessage>? chat,
@@ -212,6 +217,7 @@ class CallViewState extends Equatable {
     endReason: endReason ?? this.endReason,
     identity: identity ?? this.identity,
     canModerate: canModerate ?? this.canModerate,
+    guestCode: guestCode ?? this.guestCode,
     peers: peers ?? this.peers,
     lobby: lobby ?? this.lobby,
     chat: chat ?? this.chat,
@@ -241,6 +247,7 @@ class CallViewState extends Equatable {
     endReason,
     identity,
     canModerate,
+    guestCode,
     peers,
     lobby,
     chat,
@@ -313,6 +320,10 @@ class CallCubit extends Cubit<CallViewState> {
   /// One-off messages for snackbars.
   Stream<CallNotice> get notices => _notices.stream;
 
+  /// Signed-in users can copy a link to the meeting; a guest has none to
+  /// give (he came in with someone else's).
+  bool get canCopyLink => _meetings != null;
+
   bool get canShareScreen => _media.canShareScreen;
   bool get canSelectSpeaker => _media.canSelectSpeaker;
 
@@ -328,7 +339,13 @@ class CallCubit extends Cubit<CallViewState> {
     if (isClosed) return;
     final m = res.valueOrNull;
     if (m == null) return;
-    emit(state.copyWith(title: m.title, canModerate: m.canModerate));
+    emit(
+      state.copyWith(
+        title: m.title,
+        canModerate: m.canModerate,
+        guestCode: m.guestCode,
+      ),
+    );
     _syncLobbyWatch();
     unawaited(refreshCallState());
   }

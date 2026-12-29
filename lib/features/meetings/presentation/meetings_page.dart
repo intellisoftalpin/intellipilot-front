@@ -13,6 +13,7 @@ import 'package:intellipilot/features/meetings/domain/meetings_repository.dart';
 import 'package:intellipilot/features/meetings/domain/project_access_cache.dart';
 import 'package:intellipilot/features/meetings/presentation/cubits/meetings_calendar_cubit.dart';
 import 'package:intellipilot/features/meetings/presentation/meeting_format.dart';
+import 'package:intellipilot/features/meetings/presentation/widgets/instant_meeting_dialog.dart';
 import 'package:intellipilot/features/meetings/presentation/widgets/meeting_agenda.dart';
 import 'package:intellipilot/features/meetings/presentation/widgets/meeting_edit_dialog.dart';
 import 'package:intellipilot/features/meetings/presentation/widgets/meeting_project_chip.dart';
@@ -237,6 +238,58 @@ class MeetingsView extends StatelessWidget {
     );
   }
 
+  /// Starts a meeting right now and opens its call. Without [withPeople] it
+  /// is one click: nobody is invited and guests with the link join straight
+  /// away. With it, a small dialog asks for the title, the people to ring
+  /// and how guests get in.
+  Future<void> _startNow(
+    BuildContext context, {
+    required bool withPeople,
+  }) async {
+    final t = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final router = GoRouter.of(context);
+    final now = DateTime.now();
+    var title = instantMeetingTitle(context, now);
+    var invitees = const <String>[];
+    var guestMode = GuestMode.direct;
+    if (withPeople) {
+      final value = await showInstantMeetingDialog(
+        context,
+        initialTitle: title,
+        me: viewer.me,
+      );
+      if (value == null) return;
+      title = value.title;
+      invitees = [for (final u in value.invitees) u.id];
+      guestMode = value.guestMode;
+    }
+    final res = await getIt<MeetingsRepository>().create(
+      instantMeetingRequest(
+        title: title,
+        // The dialog may have been open for a while.
+        now: DateTime.now(),
+        participantIds: invitees,
+        guestMode: guestMode,
+      ),
+    );
+    res.when(
+      ok: (m) {
+        if (m.callsEnabled) {
+          router.go(Routes.meetingCallFor(m.id));
+        } else {
+          router.go(Routes.globalMeetingFor(m.id));
+          messenger.showSnackBar(
+            SnackBar(content: Text(t.meetingInstantCallsOff)),
+          );
+        }
+      },
+      err: (f) => messenger.showSnackBar(
+        SnackBar(content: Text(meetingFailureMessage(t, f))),
+      ),
+    );
+  }
+
   /// A project picked in the global filter preselects it for a new meeting.
   String? _filteredProject(MeetingsCalendarState s) {
     final f = s.projectFilter;
@@ -336,6 +389,30 @@ class MeetingsView extends StatelessWidget {
                       projects: viewer.projects,
                       value: state.projectFilter,
                       onChanged: (v) => unawaited(cubit.setProjectFilter(v)),
+                    ),
+                  ],
+                  if (canCreate) ...[
+                    Tooltip(
+                      message: t.meetingsStartNowTooltip,
+                      child: FilledButton.tonalIcon(
+                        key: const Key('meetings-start-now'),
+                        onPressed: () => unawaited(
+                          _startNow(context, withPeople: false),
+                        ),
+                        icon: const Icon(Icons.bolt),
+                        label: Text(t.meetingsStartNow),
+                      ),
+                    ),
+                    Tooltip(
+                      message: t.meetingsStartWithTooltip,
+                      child: OutlinedButton.icon(
+                        key: const Key('meetings-start-with'),
+                        onPressed: () => unawaited(
+                          _startNow(context, withPeople: true),
+                        ),
+                        icon: const Icon(Icons.group_add_outlined),
+                        label: Text(t.meetingsStartWith),
+                      ),
                     ),
                   ],
                   if (canCreate)

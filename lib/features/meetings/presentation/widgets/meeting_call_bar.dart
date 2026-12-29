@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intellipilot/app/di/injection.dart';
+import 'package:intellipilot/app/router/app_router.dart';
 import 'package:intellipilot/core/network/api_config.dart';
 import 'package:intellipilot/features/calls/presentation/call_support.dart';
 import 'package:intellipilot/features/meetings/data/dtos/meeting_dtos.dart';
@@ -13,13 +14,16 @@ import 'package:intellipilot/features/meetings/presentation/meeting_format.dart'
 import 'package:intellipilot/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
+String _origin() => kIsWeb
+    ? Uri.base.origin
+    : (getIt.isRegistered<ApiConfig>() ? getIt<ApiConfig>().baseUrl : '');
+
 /// The address a guest opens to join with [code].
-String guestJoinLink(String code) {
-  final origin = kIsWeb
-      ? Uri.base.origin
-      : (getIt.isRegistered<ApiConfig>() ? getIt<ApiConfig>().baseUrl : '');
-  return '$origin/join/$code';
-}
+String guestJoinLink(String code) => '${_origin()}/join/$code';
+
+/// The address of a meeting's page, for signed-in users invited to it.
+String meetingPageLink(String meetingId) =>
+    '${_origin()}${Routes.globalMeetingFor(meetingId)}';
 
 /// The meeting's call: a live badge, the Join button and — for moderators —
 /// the guest code with its link. Shows nothing when there is no call to
