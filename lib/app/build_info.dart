@@ -29,7 +29,7 @@ class BuildInfo {
   /// Build identifier (`+N` suffix in pubspec). Often a CI build number.
   static const String build = String.fromEnvironment(
     'INTELLIPILOT_BUILD',
-    defaultValue: '101',
+    defaultValue: '102',
   );
 
   /// Flavor — drives flavor-specific UI accents and API base resolution.
